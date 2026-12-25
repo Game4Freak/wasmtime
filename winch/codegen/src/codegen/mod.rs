@@ -19,14 +19,14 @@ use cranelift_codegen::{
 use smallvec::SmallVec;
 use std::marker::PhantomData;
 use wasmparser::{
-    BinaryReader, FuncValidator, MemArg, Operator, OperatorsReader, ValidatorResources,
-    VisitOperator, VisitSimdOperator, WasmFeatures,
+    BinaryReader, FuncValidator, MemArg, MemArgTarget, Operator, OperatorsReader,
+    ValidatorResources, VisitOperator, VisitSimdOperator, WasmFeatures,
 };
 use wasmtime_cranelift::{TRAP_BAD_SIGNATURE, TRAP_HEAP_MISALIGNED, TRAP_TABLE_OUT_OF_BOUNDS};
 use wasmtime_environ::{
-    DataIndex, ElemIndex, FUNCREF_INIT_BIT, FUNCREF_MASK, GlobalIndex, IndexType, MemoryIndex,
-    MemoryKind, MemoryTunables, PtrSize, TableIndex, Tunables, TypeIndex, WasmHeapType,
-    WasmValType, wasm_unsupported,
+    DataIndex, ElemIndex, FUNCREF_INIT_BIT, FUNCREF_MASK, FuncIndex, GlobalIndex, IndexType,
+    MemoryIndex, MemoryKind, MemoryTunables, PtrSize, TableIndex, Tunables, TypeIndex,
+    WasmHeapType, WasmValType, wasm_unsupported,
 };
 
 mod context;
@@ -550,6 +550,86 @@ where
                 == Some(wasmtime_environ::Collector::DeferredReferenceCounting)
     }
 
+    /// Emits a `ref.func` for the function `index`, pushing a pointer to its
+    /// `VMFuncRef` onto the value stack.
+    ///
+    /// This mirrors `FuncEnvironment::translate_ref_func` in Cranelift, see
+    /// there for more information.
+    pub fn emit_ref_func(&mut self, index: FuncIndex) -> Result<()> {
+        let ptr_type = self.env.ptr_type();
+        let ptr_size: OperandSize = ptr_type.try_into()?;
+        let module = &self.env.translation.module;
+        let dst = self.context.any_gpr(self.masm)?;
+
+        let Some(def_index) = module.defined_func_index(index) else {
+            // `VMFunctionImport` has the same layout as `VMFuncRef` and is
+            // fully initialized before any wasm runs.
+            let offset = self.env.vmoffsets.imported_functions().at(index);
+            self.masm.compute_addr(
+                self.masm.address_at_vmctx(offset)?,
+                writable!(dst),
+                ptr_size,
+            )?;
+            self.context.stack.push(TypedReg::new(ptr_type, dst).into());
+            return Ok(());
+        };
+
+        // Initialize the `VMFuncRef` for this defined function in place in
+        // the `vmctx`.
+        let func = &module.functions[index];
+        assert!(func.is_escaping());
+        let func_ref = self.env.vmoffsets.func_refs().at(func.func_ref);
+        let sig = func.signature.unwrap_module_type_index();
+        let sig_offset = self.env.shared_type_index_offset(sig);
+        let sig_size = OperandSize::from_bytes(self.env.vmoffsets.size_of_vmshared_type_index());
+        let type_ids = self.env.vmoffsets.ptr.vmctx().type_ids();
+        let fields = self.env.vmoffsets.ptr.vm_func_ref();
+        let array_call = func_ref + u32::from(fields.array_call());
+        let wasm_call = func_ref + u32::from(fields.wasm_call());
+        let vmctx_field = func_ref + u32::from(fields.vmctx());
+        let type_index = func_ref + u32::from(fields.type_index());
+        let array_name = self.env.name_array_to_wasm_trampoline(def_index);
+        let wasm_name = self.env.name_wasm(def_index);
+
+        self.masm.with_scratch::<IntScratch, _>(|masm, scratch| {
+            masm.load_func_addr(array_name, scratch.writable())?;
+            masm.store(
+                scratch.inner().into(),
+                masm.address_at_vmctx(array_call)?,
+                ptr_size,
+            )?;
+            masm.load_func_addr(wasm_name, scratch.writable())?;
+            masm.store(
+                scratch.inner().into(),
+                masm.address_at_vmctx(wasm_call)?,
+                ptr_size,
+            )?;
+            masm.store(
+                vmctx!(M).into(),
+                masm.address_at_vmctx(vmctx_field)?,
+                ptr_size,
+            )?;
+            masm.load_ptr(masm.address_at_vmctx(type_ids.into())?, scratch.writable())?;
+            masm.load(
+                masm.address_at_reg(scratch.inner(), sig_offset)?,
+                scratch.writable(),
+                sig_size,
+            )?;
+            masm.store(
+                scratch.inner().into(),
+                masm.address_at_vmctx(type_index)?,
+                sig_size,
+            )
+        })?;
+        self.masm.compute_addr(
+            self.masm.address_at_vmctx(func_ref)?,
+            writable!(dst),
+            ptr_size,
+        )?;
+        self.context.stack.push(TypedReg::new(ptr_type, dst).into());
+        Ok(())
+    }
+
     /// Emits a a series of instructions that will type check a function reference call.
     pub fn emit_typecheck_funcref(
         &mut self,
@@ -859,6 +939,9 @@ where
             .stack
             .push(TypedReg::new(result.ty, tmp_result).into());
 
+        // Save any live values before entering the inline loop for table.fill.
+        self.context.spill(self.masm)?;
+
         // Test if the result of growth is -1. If it is, then we're done.
         // Otherwise fall through to `table.fill`.
         let done = self.masm.get_label()?;
@@ -897,6 +980,9 @@ where
 
     /// Emit the `table.fill` operation.
     pub fn emit_table_fill(&mut self, table_index: TableIndex) -> Result<()> {
+        // Save any live values before entering the inline loop for table.fill.
+        self.context.spill(self.masm)?;
+
         // Put all of this opcode's arguments into registers.
         let len = self.context.pop_to_reg(self.masm, None)?;
         let init = self.context.pop_to_reg(self.masm, None)?;
@@ -1025,6 +1111,9 @@ where
     pub fn emit_table_copy(&mut self, dst_table: TableIndex, src_table: TableIndex) -> Result<()> {
         let dst_data = self.env.resolve_table_data(dst_table);
         let src_data = self.env.resolve_table_data(src_table);
+
+        // Save any live values before entering the inline loop for table.copy.
+        self.context.spill(self.masm)?;
 
         // The value stack contains `[dst, src, len]` (top is `len`).
         let len = self.context.pop_to_reg(self.masm, None)?;
@@ -1447,6 +1536,9 @@ where
         memarg: &MemArg,
         access_size: OperandSize,
     ) -> Result<Option<Reg>> {
+        if memarg.ordering.is_some() {
+            bail!(wasm_unsupported!("acquire-release-atomics"));
+        }
         self.emit_check_align(heap, memarg, access_size)?;
         self.emit_compute_heap_address(heap, memarg, access_size)
     }
@@ -1468,7 +1560,7 @@ where
             Ok(())
         };
 
-        let memory_index = MemoryIndex::from_u32(arg.memory);
+        let memory_index = memarg_memory_index(arg)?;
         let heap = self.env.resolve_heap(memory_index);
 
         // Ensure that the destination register is not allocated if
@@ -1515,7 +1607,7 @@ where
 
     /// Emit a WebAssembly store.
     pub fn emit_wasm_store(&mut self, arg: &MemArg, kind: StoreKind) -> Result<()> {
-        let memory_index = MemoryIndex::from_u32(arg.memory);
+        let memory_index = memarg_memory_index(arg)?;
         let heap = self.env.resolve_heap(memory_index);
         let src = self.context.pop_to_reg(self.masm, None)?;
 
@@ -1666,6 +1758,13 @@ where
 
     /// Emit a bounds check for `ptr+len` and put the native address for this
     /// wasm address into `dst`.
+    ///
+    /// If Spectre mitigations are enabled for linear memories then,
+    /// in addition to trapping, both `dst` and `len` are set to zero
+    /// if the bounds check fails. Architecturally this never happens,
+    /// since the check traps, but it prevents speculative execution
+    /// past a mispredicted bounds check from performing the bulk
+    /// operation with an out-of-bounds address or length.
     fn emit_bounds_check_and_compute_addr(
         &mut self,
         heap: &HeapData,
@@ -1675,16 +1774,17 @@ where
     ) -> Result<()> {
         let ptr_size: OperandSize = self.env.ptr_type().try_into()?;
         let idx_size: OperandSize = heap.index_type().try_into()?;
-        // Compute `dst = ptr + len` trapping on overflow. For an `i32` index
+        let end = self.context.any_gpr(self.masm)?;
+        // Compute `end = ptr + len` trapping on overflow. For an `i32` index
         // type the operands are zero-extended to 64-bit so overflow is
         // impossible.
         match idx_size {
             OperandSize::S32 => {
                 self.masm
-                    .extend(writable!(dst), ptr, Extend::<Zero>::I64Extend32.into())?;
+                    .extend(writable!(end), ptr, Extend::<Zero>::I64Extend32.into())?;
                 self.masm.add_uextend(
-                    writable!(dst),
-                    dst,
+                    writable!(end),
+                    end,
                     len,
                     OperandSize::S32,
                     OperandSize::S64,
@@ -1692,10 +1792,10 @@ where
             }
             OperandSize::S64 => {
                 self.masm
-                    .mov(writable!(dst), ptr.into(), OperandSize::S64)?;
+                    .mov(writable!(end), ptr.into(), OperandSize::S64)?;
                 self.masm.checked_uadd(
-                    writable!(dst),
-                    dst,
+                    writable!(end),
+                    end,
                     len.into(),
                     OperandSize::S64,
                     TrapCode::HEAP_OUT_OF_BOUNDS,
@@ -1705,14 +1805,13 @@ where
         }
 
         // Load the current size in bytes of the memory, and trap if
-        // `dst > size_in_bytes`.
+        // `end > size_in_bytes`.
         let size_in_bytes = self.context.any_gpr(self.masm)?;
         self.load_memory_length(&heap, size_in_bytes)?;
         assert!(ptr_size == OperandSize::S64);
-        self.masm.cmp(dst, size_in_bytes.into(), ptr_size)?;
+        self.masm.cmp(end, size_in_bytes.into(), ptr_size)?;
         self.masm
             .trapif(IntCmpKind::GtU, TrapCode::HEAP_OUT_OF_BOUNDS)?;
-        self.context.free_reg(size_in_bytes);
 
         // Compute `dst = memory_base + ptr`.
         bounds::load_heap_addr_unchecked(
@@ -1723,6 +1822,34 @@ where
             dst,
             ptr_size,
         )?;
+
+        if self.env.heap_access_spectre_mitigation() {
+            let zero = self.context.any_gpr(self.masm)?;
+            self.masm
+                .mov(writable!(zero), RegImm::i64(0), OperandSize::S64)?;
+
+            // Out of bounds: `end > size_in_bytes`.
+            self.masm.cmp(end, size_in_bytes.into(), ptr_size)?;
+            self.masm
+                .cmov(writable!(dst), zero, IntCmpKind::GtU, ptr_size)?;
+            self.masm
+                .cmov(writable!(len), zero, IntCmpKind::GtU, OperandSize::S64)?;
+
+            // For 64-bit indices the addition above may have speculatively
+            // wrapped around past its overflow trap: `end < ptr`.
+            if idx_size == OperandSize::S64 {
+                self.masm.cmp(end, ptr.into(), OperandSize::S64)?;
+                self.masm
+                    .cmov(writable!(dst), zero, IntCmpKind::LtU, ptr_size)?;
+                self.masm
+                    .cmov(writable!(len), zero, IntCmpKind::LtU, OperandSize::S64)?;
+            }
+
+            self.context.free_reg(zero);
+        }
+
+        self.context.free_reg(size_in_bytes);
+        self.context.free_reg(end);
         Ok(())
     }
 
@@ -1892,7 +2019,6 @@ where
         self.masm.cmp(tmp2, tmp1.into(), OperandSize::S32)?;
         self.masm
             .trapif(IntCmpKind::GtU, TrapCode::HEAP_OUT_OF_BOUNDS)?;
-        self.context.free_reg(tmp2);
 
         // Calculate the src pointer by loading the base of the passive segment
         // and adding in the `src` offset.
@@ -1901,23 +2027,44 @@ where
             .vmoffsets
             .runtime_data_bases()
             .at(runtime_data_index);
+        let src_raw_addr = self.context.any_gpr(self.masm)?;
         self.masm.load(
             self.masm.address_at_vmctx(data_segment_base_offset)?,
-            writable!(tmp1),
+            writable!(src_raw_addr),
             OperandSize::S64,
         )?;
         self.masm.add_uextend(
-            writable!(tmp1),
-            tmp1,
+            writable!(src_raw_addr),
+            src_raw_addr,
             src.reg,
             OperandSize::S32,
             OperandSize::S64,
         )?;
+
+        // Like `emit_bounds_check_and_compute_addr`, harden the source
+        // address and the length against speculative execution past a
+        // mispredicted bounds check, both the comparison against the
+        // segment's length and the overflow check of `src + len`.
+        if self.env.heap_access_spectre_mitigation() {
+            let zero = self.context.any_gpr(self.masm)?;
+            self.masm
+                .mov(writable!(zero), RegImm::i64(0), OperandSize::S64)?;
+            for (rhs, cc) in [(tmp1, IntCmpKind::GtU), (src.reg, IntCmpKind::LtU)] {
+                self.masm.cmp(tmp2, rhs.into(), OperandSize::S32)?;
+                self.masm
+                    .cmov(writable!(src_raw_addr), zero, cc, OperandSize::S64)?;
+                self.masm
+                    .cmov(writable!(len.reg), zero, cc, OperandSize::S64)?;
+            }
+            self.context.free_reg(zero);
+        }
+        self.context.free_reg(tmp2);
+        self.context.free_reg(tmp1);
         self.context.free_reg(src);
 
         // And finally, the final step is calling the `memory_copy` libcall.
         self.context.stack.push(TypedReg::i64(dst_raw_addr).into());
-        self.context.stack.push(TypedReg::i64(tmp1).into());
+        self.context.stack.push(TypedReg::i64(src_raw_addr).into());
         self.context.stack.push(len.into());
         let builtin = self.env.builtins.memory_copy::<M::ABI>()?;
         FnCall::emit::<M>(
@@ -1950,6 +2097,9 @@ where
         elem_index: ElemIndex,
         table_index: TableIndex,
     ) -> Result<()> {
+        // Save any live values before entering the inline loop for table.init.
+        self.context.spill(self.masm)?;
+
         let builtin_base = self.env.builtins.passive_elem_segment_base::<M::ABI>()?;
         let builtin_len = self.env.builtins.passive_elem_segment_len::<M::ABI>()?;
 
@@ -2465,7 +2615,7 @@ where
         size: OperandSize,
         extend: Option<Extend<Zero>>,
     ) -> Result<()> {
-        let memory_index = MemoryIndex::from_u32(arg.memory);
+        let memory_index = memarg_memory_index(arg)?;
         let heap = self.env.resolve_heap(memory_index);
         // We need to pop-push the operand to compute the address before passing control over to
         // masm, because some architectures may have specific requirements for the registers used
@@ -2523,7 +2673,7 @@ where
         let replacement = self.context.pop_to_reg(self.masm, None)?;
         let expected = self.context.pop_to_reg(self.masm, None)?;
 
-        let memory_index = MemoryIndex::from_u32(arg.memory);
+        let memory_index = memarg_memory_index(arg)?;
         let heap = self.env.resolve_heap(memory_index);
         if let Some(addr) = self.emit_compute_heap_address_align_checked(&heap, arg, size)? {
             self.context
@@ -2567,11 +2717,8 @@ where
             AtomicWaitKind::Wait32 => self.env.builtins.memory_atomic_wait32::<M::ABI>()?,
             AtomicWaitKind::Wait64 => self.env.builtins.memory_atomic_wait64::<M::ABI>()?,
         };
-        let builtin = self.prepare_builtin_defined_memory_arg(
-            MemoryIndex::from_u32(arg.memory),
-            stack_len,
-            builtin,
-        )?;
+        let builtin =
+            self.prepare_builtin_defined_memory_arg(memarg_memory_index(arg)?, stack_len, builtin)?;
 
         if arg.offset != 0 {
             self.masm.checked_uadd(
@@ -2612,11 +2759,8 @@ where
         // Put the target memory index as the first argument.
         let builtin = self.env.builtins.memory_atomic_notify::<M::ABI>()?;
         let stack_len = self.context.stack.len();
-        let builtin = self.prepare_builtin_defined_memory_arg(
-            MemoryIndex::from_u32(arg.memory),
-            stack_len,
-            builtin,
-        )?;
+        let builtin =
+            self.prepare_builtin_defined_memory_arg(memarg_memory_index(arg)?, stack_len, builtin)?;
 
         if arg.offset != 0 {
             self.masm.checked_uadd(
@@ -2715,4 +2859,17 @@ pub fn control_index(depth: u32, control_length: usize) -> Result<usize> {
     (control_length - 1)
         .checked_sub(depth as usize)
         .ok_or_else(|| format_err!(CodeGenError::control_frame_expected()))
+}
+
+/// Returns the linear memory targeted by the given `MemArg`.
+///
+/// Note that winch doesn't support the multibyte-array-access proposal at this
+/// time hence this helper to return an error if that shows up.
+fn memarg_memory_index(memarg: &MemArg) -> Result<MemoryIndex> {
+    match memarg.target {
+        MemArgTarget::Memory(index) => Ok(MemoryIndex::from_u32(index)),
+        MemArgTarget::Array(_) => Err(format_err!(wasm_unsupported!(
+            "multibyte-array-access proposal"
+        ))),
+    }
 }

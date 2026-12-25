@@ -12,7 +12,6 @@ use crate::runtime::vm::component::{
 use crate::runtime::vm::{UncaughtException, VMFuncRef};
 use crate::store::{StoreId, StoreOpaque};
 use alloc::sync::Arc;
-use core::fmt;
 use core::pin::Pin;
 use core::ptr::NonNull;
 use wasmtime_environ::component::{
@@ -378,6 +377,16 @@ impl<'a> LiftContext<'a> {
         let store_id = store.id();
         let hostcall_fuel = store.hostcall_fuel();
         let current_scope = store.current_scope()?;
+
+        // Computing the scope forces any deferred thread, so host lifts never
+        // record lazy lends and always see a complete `lend_count`.
+        debug_assert!(
+            !store
+                .vm_store_context_mut()
+                .current_thread_mut()
+                .is_deferred()
+        );
+
         // From `&mut StoreOpaque` provided the goal here is to project out
         // three different disjoint fields owned by the store: memory,
         // `CallContexts`, and `HandleTable`. There's no native API for that
@@ -445,15 +454,10 @@ impl<'a> LiftContext<'a> {
     #[cfg(feature = "component-model-async")]
     pub(crate) fn concurrent_state_and_instance_mut(
         &mut self,
-    ) -> (
-        &mut ConcurrentState,
-        Pin<&mut ComponentInstance>,
-        &mut HandleCounter,
-    ) {
+    ) -> (&mut ConcurrentState, Pin<&mut ComponentInstance>) {
         (
             self.task_state.concurrent_state_mut(),
             self.instance.as_mut(),
-            self.handle_counter,
         )
     }
 
@@ -538,7 +542,7 @@ impl<'a> LiftContext<'a> {
     pub fn consume_fuel(&mut self, amt: usize) -> Result<()> {
         match self.hostcall_fuel.checked_sub(amt) {
             Some(new) => self.hostcall_fuel = new,
-            None => bail!(HostcallFuelExhausted),
+            None => bail!(crate::Trap::HostcallFuelExhausted),
         }
         Ok(())
     }
@@ -546,24 +550,14 @@ impl<'a> LiftContext<'a> {
     /// Same as [`Self::consume_fuel`], but safely multiplies `len` and `size`
     /// together before calling that.
     pub fn consume_fuel_array(&mut self, len: usize, size: usize) -> Result<()> {
-        match len.checked_mul(size) {
+        // Here `size` is often based on Rust types, and Rust types can
+        // sometimes be smaller than the WIT-based equivalent. For example
+        // `enum foo { a }` is 1-byte in WIT but 0-bytes in Rust. To be sure
+        // that fuel is consumed for work performed be sure that `size` is at
+        // least 1.
+        match len.checked_mul(size.max(1)) {
             Some(bytes) => self.consume_fuel(bytes),
-            None => bail!(HostcallFuelExhausted),
+            None => bail!(crate::Trap::HostcallFuelExhausted),
         }
     }
 }
-
-#[derive(Debug)]
-struct HostcallFuelExhausted;
-
-impl fmt::Display for HostcallFuelExhausted {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "too much data is being copied between the host and the guest: \
-             fuel allocated for hostcalls has been exhausted"
-        )
-    }
-}
-
-impl core::error::Error for HostcallFuelExhausted {}

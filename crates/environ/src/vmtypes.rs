@@ -16,7 +16,7 @@
 ///
 /// # Grammar
 ///
-/// Each type is emitted as a struct definition preceded by:
+/// Each type is either a `struct` or a `#[repr(C, _)]` `enum`, preceded by:
 ///
 /// * Doc-comment attributes (`#[doc = "..."]`).
 ///
@@ -54,6 +54,40 @@
 ///
 /// * `#[readonly]` and/or `#[can_move]`: describe how Cranelift may treat loads
 ///   and stores of that field.
+///
+/// ## Enums
+///
+/// A type may also be an `enum`, which must be `#[repr(C, $tag)]` for an
+/// integer `$tag`:
+///
+/// ```ignore
+/// #[derive(Debug)]
+/// #[repr(C, u32)]
+/// #[snake_name = vm_example]
+/// pub enum VMExample {
+///     #[snake_name = variant_a]
+///     VariantA {
+///         field: u32,
+///     } = 0,
+///
+///     #[snake_name = variant_b]
+///     VariantB {
+///         other: u64,
+///     } = 1,
+/// }
+/// ```
+///
+/// Rust lays such an enum out as a `#[repr(C)]` struct of a `$tag` tag followed
+/// by a union of the variants, which is what lets the same offset machinery
+/// describe it. The `C` is what guarantees that, so it is required.
+///
+/// Beyond a struct's rules, each variant needs an explicit discriminant (the
+/// tag values compiled code compares against), braces even when empty, and its
+/// own `#[snake_name]` for its generated accessors. Variant fields take a
+/// struct field's marker attributes but no visibility.
+///
+/// An enum gets two alias regions rather than a struct's one per field: one for
+/// the tag, one shared by all variants' fields, because they overlap.
 #[macro_export]
 macro_rules! for_each_vm_type {
     ($mac:ident) => {
@@ -471,6 +505,29 @@ macro_rules! for_each_vm_type {
                 ///
                 /// NB: `UnsafeCell` because JIT code writes to this field.
                 pub current_thread: UnsafeCell<VMLazyThread>,
+
+                /// Resource lends made under unforced `VMDeferredThread`s and not
+                /// yet reflected in any handle's `lend_count`.
+                ///
+                /// Holds `LAZY_LENDERS_CAPACITY` entries.
+                #[readonly]
+                #[can_move]
+                pub lazy_lenders: VmPtr<VMResourceIndex>,
+
+                /// Number of occupied slots at the front of `lazy_lenders`.
+                ///
+                /// NB: `UnsafeCell` because JIT code writes to this field.
+                pub lazy_lenders_len: UnsafeCell<usize>,
+
+                /// The number of this store's `CallThreadState` activations
+                /// that are currently in some thread's TLS list.
+                ///
+                /// Incremented and decremented around each call into Wasm, and
+                /// adjusted by the activations on a fiber when it is resumed or
+                /// suspended. A stack walk compares this with the number of the
+                /// store's activations in the current thread's TLS list to
+                /// detect activations on another thread's stack.
+                pub activation_count: UnsafeCell<usize>,
             }
 
             /// JIT-visible representation of the store's current thread for the component
@@ -520,6 +577,22 @@ macro_rules! for_each_vm_type {
                 thread: Option<VmPtr<VMDeferredThread>>,
             }
 
+            /// JIT-visible encoding of a component-model resource handle, as stored in
+            /// the `VMStoreContext::lazy_lenders` buffer.
+            ///
+            /// This is the raw version of `TypedResourceIndex` that is exposed to Wasm
+            /// code; use `VMResourceIndex::{new,get}` to convert.
+            #[derive(Debug, Copy, Clone, PartialEq, Eq)]
+            #[repr(C)]
+            #[snake_name = vm_resource_index]
+            pub struct VMResourceIndex {
+                /// The raw `TypeResourceTableIndex`, or `u32::MAX` for a host resource.
+                pub(crate) ty: u32,
+
+                /// The handle's index within its table.
+                pub(crate) index: u32,
+            }
+
             /// A deferred component-model thread.
             ///
             /// This is an on-stack record pushed by a fused sync-to-sync adapter's fast
@@ -537,14 +610,25 @@ macro_rules! for_each_vm_type {
             pub struct VMDeferredThread {
                 /// The previous value of `VMStoreContext::current_thread`.
                 pub parent: VMLazyThread,
+
                 /// Whether the callee is async-lifted (a deferred `enter_sync_call` arg).
                 pub callee_async: u32,
+
                 /// The callee component instance (a deferred `enter_sync_call` argument).
                 pub callee_instance: u32,
+
                 /// The caller thread's `context.{get,set}` slots, saved on entry and
                 /// restored on the fast-path exit (or recovered while forcing).
                 #[indexed]
                 pub saved_context: [u32; NUM_COMPONENT_CONTEXT_SLOTS],
+
+                /// `VMStoreContext::lazy_lenders_len` as of this frame's push, so
+                /// that the lends this frame recorded are everything at or after it.
+                ///
+                /// Frames nest with the call stack, so that is always a contiguous
+                /// suffix by the time this frame exits, and exiting an unforced frame
+                /// discards it by resetting `lazy_lenders_len` back to this.
+                pub lazy_lenders_start: usize,
             }
 
             /// This type is used to save (and subsequently restore) a subset of

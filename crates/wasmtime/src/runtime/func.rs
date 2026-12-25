@@ -1469,6 +1469,13 @@ pub(crate) fn invoke_wasm_and_catch_traps<T>(
     uncaught_exception: crate::runtime::vm::UncaughtException,
     closure: impl FnMut(NonNull<VMContext>, Option<InterpreterRef<'_>>) -> bool,
 ) -> Result<()> {
+    // A store containing components is poisoned once anything in it traps, and
+    // no wasm may run in it afterwards.
+    #[cfg(feature = "component-model")]
+    if !store.0.may_enter() {
+        return Err(crate::Trap::CannotEnterComponent.into());
+    }
+
     // The `enter_wasm` call below will reset the store context's
     // `stack_chain` to a new `InitialStack`, pointing to the
     // stack-allocated `initial_stack_csi`.
@@ -1535,25 +1542,10 @@ impl EntryStoreContext {
     ) -> Self {
         let stack_limit;
 
-        // If this is a recursive call, e.g. our stack limit is already set, then
-        // we may be able to skip this function.
-        //
-        // For synchronous stores there's nothing else to do because all wasm calls
-        // happen synchronously and on the same stack. This means that the previous
-        // stack limit will suffice for the next recursive call.
-        //
-        // For asynchronous stores then each call happens on a separate native
-        // stack. This means that the previous stack limit is no longer relevant
-        // because we're on a separate stack.
-        if unsafe { *store.0.vm_store_context().stack_limit.get() } != usize::MAX
-            && !store.0.can_block()
-        {
-            stack_limit = None;
-        }
         // Ignore this stack pointer business on miri since we can't execute wasm
         // anyway and the concept of a stack pointer on miri is a bit nebulous
         // regardless.
-        else if cfg!(miri) {
+        if cfg!(miri) {
             stack_limit = None;
         } else {
             // When Cranelift has support for the host then we might be running native
@@ -1590,13 +1582,40 @@ impl EntryStoreContext {
             // golly it'll get nigh-infinite stack in which case the limit is 0.
             let wasm_stack_limit =
                 stack_pointer.saturating_sub(store.engine().config().max_wasm_stack);
-            let prev_stack = unsafe {
-                mem::replace(
-                    &mut *store.0.vm_store_context().stack_limit.get(),
-                    wasm_stack_limit,
-                )
-            };
-            stack_limit = Some(prev_stack);
+            let limit = store.0.vm_store_context().stack_limit.get();
+            let prev_stack = unsafe { *limit };
+
+            // If this is a recursive call, e.g. our stack limit is already set,
+            // then we may be able to keep the previous limit.
+            //
+            // Recursive calls typically happen on the same native stack, in
+            // which case the previous limit still applies. This ensures that
+            // the max-wasm-stack configuration value can be computed relative
+            // to the size of a stack itself and used as a general guideline.
+            // This does mean that max-wasm-stack is not
+            // stack-for-each-activation, and that's intentional.
+            //
+            // However, a host function _may_ re-enter wasm on a different stack
+            // (by sending the `Store` to another thread, or using
+            // `stacker::maybe_grow`). If the limit we've just computed is above
+            // the previous one, then we've reentered on a stack at a higher
+            // address. So we only keep the existing limit if the limit computed
+            // from our current sp is below the previous one. If we've reentered
+            // on a stack at a lower address then we might overflow early, but
+            // that's safe.
+            //
+            // Note that fibers aren't really handled here at all, and that's
+            // intentional. Fibers manage the store stack limit themselves when
+            // they're suspended and resumed meaning it doesn't need explicit
+            // management here. When a fiber is started the initial limit is
+            // `usize::MAX`, and upon suspension it's restored to `usize::MAX`,
+            // meaning no special care is needed to handle fibers here.
+            if prev_stack != usize::MAX && wasm_stack_limit <= prev_stack {
+                stack_limit = None;
+            } else {
+                unsafe { *limit = wasm_stack_limit };
+                stack_limit = Some(prev_stack);
+            }
         }
 
         unsafe {

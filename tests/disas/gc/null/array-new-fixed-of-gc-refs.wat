@@ -32,7 +32,7 @@
 ;;     gv1 = load.i64 notrap aligned readonly can_move region0 gv0+8
 ;;     gv2 = load.i64 notrap aligned region1 gv1+24
 ;;     sig0 = (i64 vmctx, i64) -> i8 tail
-;;     fn0 = colocated u805306368:23 sig0
+;;     fn0 = colocated u805306368:22 sig0
 ;;     stack_limit = gv2
 ;;
 ;;                                 block0(v0: i64, v1: i64, v2: i32, v3: i32, v4: i32):
@@ -75,17 +75,17 @@
 ;;                                     v255 = iconst.i32 24
 ;; @0025                               v61 = uadd_overflow_trap v253, v255, user2  ; v255 = 24
 ;;                                     v130 = load.i32 notrap aligned region14 v131
-;; @0025                               v62 = uextend.i64 v61
-;; @0025                               v65 = iadd v32, v62
+;; @0025                               v64 = uextend.i64 v61
+;; @0025                               v67 = iadd v32, v64
 ;;                                     v135 = iconst.i64 12
-;; @0025                               v68 = isub v65, v135  ; v135 = 12
+;; @0025                               v68 = isub v67, v135  ; v135 = 12
 ;; @0025                               store user2 little region11 v130, v68
 ;;                                     v128 = load.i32 notrap aligned region13 v132
-;; @0025                               v96 = isub v65, v39  ; v39 = 8
+;; @0025                               v96 = isub v67, v39  ; v39 = 8
 ;; @0025                               store user2 little region11 v128, v96
 ;;                                     v126 = load.i32 notrap aligned region12 v133
 ;; @0025                               v8 = iconst.i64 4
-;; @0025                               v124 = isub v65, v8  ; v8 = 4
+;; @0025                               v124 = isub v67, v8  ; v8 = 4
 ;; @0025                               store user2 little region11 v126, v124
 ;; @0029                               jump block1
 ;;

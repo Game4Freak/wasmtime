@@ -2,15 +2,14 @@
 
 use crate::RootSet;
 use crate::error::{Context, ensure};
-use crate::hash_map::HashMap;
 use crate::module::ModuleRegistry;
 use crate::store::{
     Asyncness, AutoAssertNoGc, InstanceId, StoreOpaque, StoreResourceLimiter, yield_now,
 };
 use crate::type_registry::RegisteredType;
 use crate::vm::{
-    self, Backtrace, Frame, GcRootsList, GcStore, InstanceAllocationRequest, NopHasher,
-    SendSyncPtr, StoreGcHostAllocTypes, TraceInfo, VMGcRef,
+    self, Backtrace, Frame, GcRootsList, GcStore, InstanceAllocationRequest, SendSyncPtr,
+    StoreGcHostAllocTypes, TraceInfo, VMGcRef,
 };
 use crate::{
     Engine, ExnRef, GcHeapOutOfMemory, Result, Rooted, Store, StoreContextMut, Tag,
@@ -44,27 +43,6 @@ pub(crate) struct StoreGcData {
     /// refinement of `VMGcRef`, but rooting APIs right now make it difficult to
     /// work with that directly so this is stored as `VMGcRef` instead.
     pending_exception: Option<VMGcRef>,
-
-    /// A store-local cache of engine-level subtype checks.
-    ///
-    /// Dynamic subtype checks (e.g. for `ref.cast` instructions) consult the
-    /// engine's type registry, which is protected by a read-write lock.
-    /// Testing locally shows that parallel readers take a significant
-    /// performance hit when using this lock (as measured with `wasmtime
-    /// serve`). Thus this cache is intended to serve as a fast path where the
-    /// lock need not be hit at all.
-    ///
-    /// Note that the size of this cache is currently bounded to a fixed size.
-    /// Once this cache is full then all future consultations which aren't in
-    /// the cache go upstream to the engine itself (slow). In the future
-    /// this'll either be removed entirely (see #13484) or will have some sort
-    /// of LRU-like behavior.
-    ///
-    /// FIXME(#13484) this field is a temporary workaround for a "true
-    /// solution" where supertypes are stored inline in a compiled-code-visible
-    /// location which means that a libcall isn't needed at all (nor
-    /// synchronization) to determine subtype/supertype relationships.
-    subtype_check_cache: HashMap<u64, bool, NopHasher>,
 }
 
 impl<T> Store<T> {
@@ -289,7 +267,9 @@ impl StoreOpaque {
         asyncness: Asyncness,
     ) -> Result<()> {
         log::trace!("collect_and_maybe_grow_gc_heap(bytes_needed = {bytes_needed:#x?})");
-        self.do_gc(asyncness).await?;
+        // Ignore a failed collection because of activations on other threads.
+        // This just means we might try growing when it isn't needed.
+        let _: Result<(), vm::ActivationsOnOtherThread> = self.do_gc(asyncness).await?;
         if let Some(n) = bytes_needed
             && n > u64::try_from(self.gc_heap_capacity())?.saturating_sub(
                 self.gc_store.as_ref().map_or(0, |gc| {
@@ -330,7 +310,10 @@ impl StoreOpaque {
             .as_ref()
             .map_or(false, |gc| gc.gc_heap.needs_gc_before_next_growth())
         {
-            self.do_gc(asyncness).await?;
+            if let Err(vm::ActivationsOnOtherThread) = self.do_gc(asyncness).await? {
+                // We can't do the collection, so the heap can't be grown yet.
+                return Err(GcHeapGrowthFailed.into());
+            }
             debug_assert!(
                 !self
                     .gc_store
@@ -659,10 +642,18 @@ impl StoreOpaque {
         }
     }
 
-    async fn do_gc(&mut self, asyncness: Asyncness) -> Result<()> {
+    /// Performs a garbage collection.
+    ///
+    /// Returns `Ok(Err(ActivationsOnOtherThread))` if the collection was
+    /// skipped because some of this store's Wasm frames are on another thread's
+    /// stack.
+    async fn do_gc(
+        &mut self,
+        asyncness: Asyncness,
+    ) -> Result<Result<(), vm::ActivationsOnOtherThread>> {
         // If the GC heap hasn't been initialized, there is nothing to collect.
         if self.gc_store.is_none() {
-            return Ok(());
+            return Ok(Ok(()));
         }
 
         if log::log_enabled!(log::Level::Trace) {
@@ -682,7 +673,14 @@ impl StoreOpaque {
         // call mutable methods on `self`.
         let mut roots = core::mem::take(&mut self.gc_data.gc_roots_list);
 
-        self.trace_roots(&mut roots, asyncness).await;
+        if let Err(vm::ActivationsOnOtherThread) = self.trace_roots(&mut roots, asyncness).await {
+            // Can't collect now, so reset roots for a later GC which will
+            // hopefully be run on the original thread and succeed.
+            log::trace!("============ Skipping GC: Wasm stack roots incomplete ===========");
+            roots.clear();
+            self.gc_data.gc_roots_list = roots;
+            return Ok(Err(vm::ActivationsOnOtherThread));
+        }
         self.gc_store
             .as_mut()
             .unwrap()
@@ -715,16 +713,20 @@ impl StoreOpaque {
                  \t  GC heap utilization = {utilization:.02}%",
             );
         }
-        Ok(())
+        Ok(Ok(()))
     }
 
-    async fn trace_roots(&mut self, gc_roots_list: &mut GcRootsList, asyncness: Asyncness) {
+    async fn trace_roots(
+        &mut self,
+        gc_roots_list: &mut GcRootsList,
+        asyncness: Asyncness,
+    ) -> Result<(), vm::ActivationsOnOtherThread> {
         log::trace!("Begin trace GC roots");
 
         // We shouldn't have any leftover, stale GC roots.
         assert!(gc_roots_list.is_empty());
 
-        self.trace_wasm_stack_roots(gc_roots_list);
+        self.trace_wasm_stack_roots(gc_roots_list)?;
         if asyncness != Asyncness::No {
             self.yield_now().await;
         }
@@ -754,7 +756,8 @@ impl StoreOpaque {
 
         self.trace_pending_exception_roots(gc_roots_list);
 
-        log::trace!("End trace GC roots")
+        log::trace!("End trace GC roots");
+        Ok(())
     }
 
     pub(crate) fn trace_wasm_stack_frame(
@@ -816,13 +819,16 @@ impl StoreOpaque {
         }
     }
 
-    fn trace_wasm_stack_roots(&mut self, gc_roots_list: &mut GcRootsList) {
+    fn trace_wasm_stack_roots(
+        &mut self,
+        gc_roots_list: &mut GcRootsList,
+    ) -> Result<(), vm::ActivationsOnOtherThread> {
         log::trace!("Begin trace GC roots :: Wasm stack");
 
         Backtrace::trace(self, |frame| {
             Self::trace_wasm_stack_frame(self.modules(), gc_roots_list, frame);
             core::ops::ControlFlow::Continue(())
-        });
+        })?;
 
         #[cfg(feature = "component-model-async")]
         if self.concurrency_support() {
@@ -840,6 +846,7 @@ impl StoreOpaque {
         }
 
         log::trace!("End trace GC roots :: Wasm stack");
+        Ok(())
     }
 
     #[cfg(feature = "stack-switching")]
@@ -1074,36 +1081,6 @@ impl StoreOpaque {
         self.gc_data
             .gc_roots
             .exit_lifo_scope(self.gc_store.as_mut(), scope);
-    }
-
-    /// Is type `sub` a subtype of `sup`?
-    ///
-    /// Equivalent to `self.engine().signatures().is_subtype(sub, sup)` but
-    /// caches results store-locally to avoid contention on the engine's type
-    /// registry lock. See the documentation of the `subtype_check_cache` field
-    /// for details.
-    pub(crate) fn is_subtype_cached(
-        &mut self,
-        sub: wasmtime_environ::VMSharedTypeIndex,
-        sup: wasmtime_environ::VMSharedTypeIndex,
-    ) -> bool {
-        const MAX_SIZE: usize = 1 << 16; // 64k entries
-
-        let key = (u64::from(sub.as_u32()) << 32) | u64::from(sup.as_u32());
-        let engine_answer = || self.engine.signatures().is_subtype(sub, sup);
-        if self.gc_data.subtype_check_cache.len() < MAX_SIZE {
-            *self
-                .gc_data
-                .subtype_check_cache
-                .entry(key)
-                .or_insert_with(engine_answer)
-        } else {
-            self.gc_data
-                .subtype_check_cache
-                .get(&key)
-                .copied()
-                .unwrap_or_else(engine_answer)
-        }
     }
 }
 

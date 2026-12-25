@@ -205,3 +205,257 @@ fn tiny_wasm_stack_traps_on_entry(config: &mut Config) -> Result<()> {
     }
     Ok(())
 }
+
+// A synchronous host function may re-enter wasm on a different stack. This test
+// ensures that if the new stack is above the old one, the `max_wasm_stack`
+// limit is still enforced.
+#[wasmtime_test]
+fn reenter_on_higher_stack_gets_fresh_limit(config: &mut Config) -> Result<()> {
+    const MAX_WASM_STACK: usize = 128 << 10;
+    // Much larger than `MAX_WASM_STACK` so that if we reenter on the higher
+    // stack, but use the old limit, the bounded recursion below completes.
+    const THREAD_STACK: usize = 16 << 20;
+
+    config.max_wasm_stack(MAX_WASM_STACK);
+    let engine = Engine::new(config)?;
+    let module = Module::new(
+        &engine,
+        r#"
+            (module
+                (import "" "reenter" (func $reenter))
+                (global $depth (export "depth") (mut i32) (i32.const 0))
+                (func $recurse (export "recurse") (param i32)
+                    (global.set $depth (i32.add (global.get $depth) (i32.const 1)))
+                    (if (local.get 0)
+                        (then (call $recurse (i32.sub (local.get 0) (i32.const 1))))))
+                (func (export "main") call $reenter))
+        "#,
+    )?;
+
+    // Create two threads and determine which has the higher stack.
+    let pool = || {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(1)
+            .stack_size(THREAD_STACK)
+            .build()
+    };
+    let (a, b) = (pool()?, pool()?);
+    let stack_addr = || {
+        let x = 0u8;
+        std::hint::black_box(&x) as *const u8 as usize
+    };
+    let (low, high) = if a.install(stack_addr) < b.install(stack_addr) {
+        (a, b)
+    } else {
+        (b, a)
+    };
+    let high = std::sync::Arc::new(high);
+
+    // implement `reenter` to call `recurse` on the higher stack.
+    let mut linker = Linker::new(&engine);
+    let high2 = high.clone();
+    linker.func_wrap("", "reenter", move |mut caller: Caller<'_, u32>| {
+        let recurse = caller
+            .get_export("recurse")
+            .unwrap()
+            .into_func()
+            .unwrap()
+            .typed::<u32, ()>(&caller)
+            .unwrap();
+        let n = *caller.data();
+
+        // Re-enter on the higher stack: this must hit the stack limit.
+        let err = high2.install(|| recurse.call(&mut caller, n)).unwrap_err();
+        assert_eq!(err.downcast_ref::<Trap>(), Some(&Trap::StackOverflow));
+
+        // And back on this stack the original limit must still be in place.
+        let err = recurse.call(&mut caller, n).unwrap_err();
+        assert_eq!(err.downcast_ref::<Trap>(), Some(&Trap::StackOverflow));
+        Ok(())
+    })?;
+
+    let mut store = Store::new(&engine, 0u32);
+    let instance = linker.instantiate(&mut store, &module)?;
+    let recurse = instance.get_typed_func::<u32, ()>(&mut store, "recurse")?;
+    let main = instance.get_typed_func::<(), ()>(&mut store, "main")?;
+    let depth = instance.get_global(&mut store, "depth").unwrap();
+
+    // Measure how deep wasm can recurse with `MAX_WASM_STACK` on a fresh
+    // entry to the higher stack.
+    let err = high
+        .install(|| recurse.call(&mut store, u32::MAX))
+        .unwrap_err();
+    assert_eq!(err.downcast_ref::<Trap>(), Some(&Trap::StackOverflow));
+    let max_depth = depth.get(&mut store).unwrap_i32() as u32;
+
+    // Recurse a bit further than that, which should overflow with the correct
+    // limit but easily fit within `THREAD_STACK` with a stale limit.
+    *store.data_mut() = max_depth + max_depth / 4;
+    low.install(|| main.call(&mut store, ()))?;
+    Ok(())
+}
+
+fn same_fiber_reentry_config(config: &mut Config) {
+    config.wasm_component_model_async(true);
+    config.wasm_multi_memory(true);
+    config.wasm_reference_types(true);
+    // Note that 2x the `max_wasm_stack` exceeds the `async_stack_size` in
+    // these tests, intentionally. This is specifically testing that on one
+    // fiber `max_wasm_stack` is a one-time budget.
+    config.async_stack_size(2048 << 10);
+    config.max_wasm_stack(1536 << 10);
+}
+
+#[wasmtime_test]
+async fn realloc_reentry_on_same_fiber_keeps_limit(config: &mut Config) -> Result<()> {
+    use wasmtime::component::{Component, Linker};
+
+    same_fiber_reentry_config(config);
+    let engine = Engine::new(config)?;
+    let component = Component::new(
+        &engine,
+        r#"
+(component
+  (import "host" (instance $host
+    (export "return-hi" (func (result string)))))
+
+  (core module $libc
+    (memory (export "mem") 1)
+    (func $deep (result i32) (call $deep))
+    (func (export "realloc") (param i32 i32 i32 i32) (result i32)
+      (call $deep))
+  )
+  (core instance $libc (instantiate $libc))
+
+  (core func $get
+    (canon lower (func $host "return-hi")
+      (memory (core memory $libc "mem"))
+      (realloc (core func $libc "realloc"))))
+
+  (core module $main
+    (import "" "get" (func $get (param i32)))
+    (func $rec (param i32)
+      (if (local.get 0)
+        (then
+          (call $rec (i32.sub (local.get 0) (i32.const 1)))
+          return))
+      (call $get (i32.const 0)))
+    (func (export "run") (param i32)
+      (call $rec (local.get 0))))
+  (core instance $main (instantiate $main
+    (with "" (instance (export "get" (func $get))))))
+
+  (func (export "run") (param "n" u32)
+    (canon lift (core func $main "run")))
+)
+        "#,
+    )?;
+    let mut linker = Linker::<()>::new(&engine);
+    linker
+        .instance("host")?
+        .func_wrap("return-hi", |_, ()| Ok(("hi".to_string(),)))?;
+    let mut store = Store::new(&engine, ());
+    let instance = linker.instantiate_async(&mut store, &component).await?;
+    let run = instance.get_typed_func::<(u32,), ()>(&mut store, "run")?;
+
+    // ~60% of the `max_wasm_stack` budget, then unbounded recursion in
+    // `realloc`.
+    let err = run.call_async(&mut store, (60000,)).await.unwrap_err();
+    assert_eq!(
+        err.downcast_ref::<Trap>(),
+        Some(&Trap::StackOverflow),
+        "{err:?}"
+    );
+    Ok(())
+}
+
+#[wasmtime_test]
+async fn task_return_reentry_on_same_fiber_keeps_limit(config: &mut Config) -> Result<()> {
+    use wasmtime::component::{Component, Linker};
+
+    same_fiber_reentry_config(config);
+    let engine = Engine::new(config)?;
+    let component = Component::new(
+        &engine,
+        r#"
+(component
+  (component $callee
+    (core module $mem
+      (memory (export "mem") 1)
+      (data (i32.const 16) "hello"))
+    (core instance $mem (instantiate $mem))
+    (core func $task.return (canon task.return (result string)
+      (memory (core memory $mem "mem"))))
+    (core module $m
+      (import "" "task.return" (func $task.return (param i32 i32)))
+      (func $rec (param i32)
+        (if (local.get 0)
+          (then
+            (call $rec (i32.sub (local.get 0) (i32.const 1)))
+            return))
+        (call $task.return (i32.const 16) (i32.const 5)))
+      (func (export "get") (param i32) (result i32)
+        (call $rec (local.get 0))
+        (i32.const 0 (; EXIT ;)))
+      (func (export "cb") (param i32 i32 i32) (result i32) unreachable))
+    (core instance $i (instantiate $m (with "" (instance
+      (export "task.return" (func $task.return))))))
+    (func (export "get") async (param "n" u32) (result string)
+      (canon lift (core func $i "get") async (callback (core func $i "cb"))
+        (memory (core memory $mem "mem")))))
+
+  (component $caller
+    (import "get" (func $get async (param "n" u32) (result string)))
+    (core module $libc
+      (memory (export "mem") 1)
+      (global $depth (export "depth") (mut i32) (i32.const 0))
+      (func $deep (param i32)
+        (if (local.get 0)
+          (then (call $deep (i32.sub (local.get 0) (i32.const 1))))))
+      (func (export "realloc") (param i32 i32 i32 i32) (result i32)
+        (call $deep (global.get $depth))
+        (i32.const 1024)))
+    (core instance $libc (instantiate $libc))
+    (core func $get (canon lower (func $get)
+      (memory (core memory $libc "mem"))
+      (realloc (core func $libc "realloc"))))
+    (core module $main
+      (import "libc" "depth" (global $depth (mut i32)))
+      (import "" "get" (func $get (param i32 i32)))
+      (func (export "run") (param i32 i32) (result i32)
+        (global.set $depth (local.get 1))
+        (call $get (local.get 0) (i32.const 64))
+        (i32.const 2)))
+    (core instance $main (instantiate $main
+      (with "" (instance (export "get" (func $get))))
+      (with "libc" (instance $libc))))
+    (func (export "run") (param "n" u32) (param "m" u32) (result u32)
+      (canon lift (core func $main "run"))))
+
+  (instance $a (instantiate $callee))
+  (instance $b (instantiate $caller (with "get" (func $a "get"))))
+  (export "run" (func $b "run")))
+        "#,
+    )?;
+    let linker = Linker::<()>::new(&engine);
+    let mut store = Store::new(&engine, ());
+    let instance = linker.instantiate_async(&mut store, &component).await?;
+    let run = instance.get_typed_func::<(u32, u32), (u32,)>(&mut store, "run")?;
+
+    // Each side alone fits within the limit.
+    assert_eq!(run.call_async(&mut store, (5000, 10)).await?, (2,));
+    assert_eq!(run.call_async(&mut store, (10, 5000)).await?, (2,));
+
+    // Use about half of `max_wasm_stack` in the callee, then recurse without
+    // bound in `realloc`. This must trap.
+    let err = run
+        .call_async(&mut store, (50000, 10000000))
+        .await
+        .unwrap_err();
+    assert_eq!(
+        err.downcast_ref::<Trap>(),
+        Some(&Trap::StackOverflow),
+        "{err:?}"
+    );
+    Ok(())
+}

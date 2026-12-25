@@ -69,9 +69,6 @@
 //! `MemoryImage` is delegated to the `LinearMemory` itself through
 //! `LinearMemory::init_from_image`, and the pooling allocator's
 //! `StaticMemory` owns a `MemoryImageSlot` which is reused across instances.
-//!
-//! FIXME: don't have both RuntimeMemoryCreator and wasmtime::MemoryCreator,
-//! they should be merged together.
 
 use crate::prelude::*;
 use crate::runtime::store::StoreResourceLimiter;
@@ -79,7 +76,7 @@ use crate::runtime::vm::MemoryImage;
 use crate::runtime::vm::vmcontext::VMMemoryDefinition;
 #[cfg(feature = "pooling-allocator")]
 use crate::runtime::vm::{MemoryImageSlot, MmapOffset};
-use crate::{Engine, LinearMemory};
+use crate::{Engine, LinearMemory, MemoryCreator, MemoryRequest};
 use alloc::sync::Arc;
 use core::{ops::Range, ptr::NonNull};
 use wasmtime_environ::{MemoryKind, MemoryTunables};
@@ -110,31 +107,21 @@ mod shared_memory_disabled;
 #[cfg(not(feature = "threads"))]
 pub use shared_memory_disabled::SharedMemory;
 
-/// A memory allocator
-pub trait RuntimeMemoryCreator: Send + Sync {
-    /// Create a new `LinearMemory`.
-    fn new_memory(
-        &self,
-        ty: &wasmtime_environ::Memory,
-        memory_tunables: &MemoryTunables<'_>,
-        minimum: usize,
-        maximum: Option<usize>,
-    ) -> Result<Box<dyn LinearMemory>>;
-}
-
-/// A default memory allocator used by Wasmtime
+/// Default memory creator used by Wasmtime when no custom [`MemoryCreator`] implementation is
+/// configured.
+///
+/// It chooses [`MmapMemory`] if available, falling back to [`MallocMemory`] otherwise.
 pub struct DefaultMemoryCreator;
 
-impl RuntimeMemoryCreator for DefaultMemoryCreator {
-    /// Create new LinearMemory.
-    /// Chooses [`MmapMemory`] if it is available and tunables require it, falling back to [`MallocMemory`] otherwise.
-    fn new_memory(
-        &self,
-        ty: &wasmtime_environ::Memory,
-        memory_tunables: &MemoryTunables<'_>,
-        minimum: usize,
-        maximum: Option<usize>,
-    ) -> Result<Box<dyn LinearMemory>> {
+// SAFETY: `MmapMemory` and `MallocMemory` own their allocations and we do not hold any references
+// to them. Memory is zeroed automatically for mmap, and during growth in MallocMemory implementation.
+unsafe impl MemoryCreator for DefaultMemoryCreator {
+    fn new_memory(&self, request: &MemoryRequest<'_>) -> Result<Box<dyn LinearMemory>> {
+        let ty = request.wasmtime_memory();
+        let memory_tunables = request.tunables();
+        let minimum = request.minimum();
+        let maximum = request.maximum();
+
         #[cfg(has_virtual_memory)]
         if memory_tunables.tunables().signals_based_traps
             || memory_tunables.guard_size() > 0
@@ -147,6 +134,10 @@ impl RuntimeMemoryCreator for DefaultMemoryCreator {
             );
         }
 
+        // MallocMemory does not have a maximum. This path is only possible when no initial
+        // reservation was requested, in which case memory cannot move, or if virtual memory is
+        // unavailable, in which case none of the usual optimizations are possible and this value
+        // can be ignored.
         let _ = maximum;
         Ok(
             try_new::<Box<_>>(MallocMemory::new(ty, memory_tunables, minimum)?)?
@@ -166,7 +157,7 @@ impl Memory {
     pub async fn new_dynamic(
         ty: &wasmtime_environ::Memory,
         engine: &Engine,
-        creator: &dyn RuntimeMemoryCreator,
+        creator: &dyn MemoryCreator,
         memory_image: Option<&Arc<MemoryImage>>,
         limiter: Option<&mut StoreResourceLimiter<'_>>,
         kind: MemoryKind,
@@ -174,7 +165,8 @@ impl Memory {
         let (minimum, maximum) = Self::limit_new(ty, limiter).await?;
         let tunables = engine.tunables();
         let memory_tunables = MemoryTunables::new(tunables, kind);
-        let allocation = creator.new_memory(ty, &memory_tunables, minimum, maximum)?;
+        let request = MemoryRequest::new(ty, &memory_tunables, minimum, maximum);
+        let allocation = creator.new_memory(&request)?;
 
         let memory = LocalMemory::new(ty, &memory_tunables, allocation, memory_image)?;
         Ok(if ty.shared {
@@ -382,6 +374,14 @@ impl Memory {
             Memory::Shared(_) => panic!("expected a local memory"),
         }
     }
+    /// Returns the [`LinearMemory`] allocation backing this memory, or `None`
+    /// for shared memories.
+    pub fn as_linear_memory(&self) -> Option<&dyn LinearMemory> {
+        match self {
+            Memory::Local(mem) => Some(&*mem.alloc),
+            Memory::Shared(_) => None,
+        }
+    }
 
     /// Is this a shared memory?
     pub fn is_shared_memory(&self) -> bool {
@@ -581,10 +581,32 @@ impl LocalMemory {
                 }
             }
 
-            // If memory isn't allowed to move then don't let growth happen
-            // beyond the initial capacity
-            if !self.memory_may_move && new_byte_size > self.alloc.byte_capacity() {
-                bail!("Memory maximum size exceeded");
+            // If memory isn't allowed to move then check to see that it's valid
+            // to grow within the current capacity.
+            //
+            // Note though that the capacity tested here may either be
+            // `self.alloc.byte_capacity()` or `self.memory_reservation`.
+            // Compiled code assumes if a memory's initial allocation fits
+            // within the `memory_reservation` tunable then all addresses
+            // outside of `memory_reservation` will trap (assuming
+            // `!self.memory_may_move`). In this situation the byte capacity
+            // might actually be a rounded up version of the memory-reservation
+            // value. If this were to test `byte_capacity` then it would be
+            // possible to grow memory beyond `self.memory_reservation` which
+            // would violate this invariant of compiled code. Hence in this
+            // situation, when the initial size of memory fits within the memory
+            // reservation tunable, the capacity is capped at
+            // `self.memory_reservation` which might be not-page-aligned and
+            // smaller than the byte capacity.
+            if !self.memory_may_move {
+                let mut capacity = self.alloc.byte_capacity();
+                let min = self.ty.minimum_byte_size().unwrap_or(u64::MAX);
+                if min <= u64::try_from(self.memory_reservation).unwrap() {
+                    capacity = capacity.min(self.memory_reservation);
+                }
+                if new_byte_size > capacity {
+                    bail!("Memory maximum size exceeded");
+                }
             }
 
             self.alloc.grow_to(new_byte_size)

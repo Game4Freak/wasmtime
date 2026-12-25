@@ -9,22 +9,33 @@ use wasmtime_environ::component::{TypeFutureTableIndex, TypeStreamTableIndex};
 /// currently and keeps the upper bits free for use in the component and ABI.
 const MAX_HANDLE: u32 = 1 << 28;
 
-/// Live-handle count for all `HandleTable`s in a store.
+/// Count of allocated slots across all `HandleTable`s in a store.
 ///
-/// The count tracks live handles (incremented in `insert`, decremented in
-/// `remove`), since freed slots are reused.
+/// This count and limit is intended to roughly correspond with the amount of
+/// host memory being used to track handles within a store. This includes
+/// operations such as:
+///
+/// * Creating a handle (via `insert`) retains space for this. This is never
+///   decremented since the tables are never shrunk.
+/// * Tracking lends to create a `borrow` (via `resource_lend` and in
+///   `resource_lift_borrow` elsewhere allocates memory). This is later
+///   decremented in `resource_undo_lend` because the backing vector is indeed
+///   dropped when the frame goes out of scope.
+///
+/// This means that sometimes a handle is double-counted (e.g. borrows in some
+/// situations), but this is intended to still reflect live active memory use.
 pub struct HandleCounter {
-    live: usize,
+    used: usize,
     limit: usize,
 }
 
 impl HandleCounter {
-    /// Creates a counter with no live handles and the given `limit`.
+    /// Creates a counter with no allocated slots and the given `limit`.
     pub fn new(limit: usize) -> HandleCounter {
-        HandleCounter { live: 0, limit }
+        HandleCounter { used: 0, limit }
     }
 
-    /// Returns the configured limit on simultaneously-live handles.
+    /// Returns the configured limit on allocated slots.
     pub fn limit(&self) -> usize {
         self.limit
     }
@@ -32,6 +43,14 @@ impl HandleCounter {
     /// Updates the limit. Does not retroactively trap tables already over it.
     pub fn set_limit(&mut self, limit: usize) {
         self.limit = limit;
+    }
+
+    /// Returns whether `n` more slots can be allocated without exceeding the
+    /// limit.
+    pub fn has_room(&self, n: usize) -> bool {
+        self.used
+            .checked_add(n)
+            .is_some_and(|used| used <= self.limit)
     }
 }
 
@@ -181,37 +200,35 @@ impl HandleTable {
             bail!("cannot allocate another handle: index overflow");
         }
 
-        // Also enforce the store-wide cap; `MAX_HANDLE` alone scales with the
-        // guest-controlled instance count. See `HandleCounter`.
-        if counter.live >= counter.limit {
-            bail!("cannot allocate another handle: store handle limit exceeded");
-        }
-
+        // Growing the table is charged to the store-wide cap; `MAX_HANDLE`
+        // alone scales with the guest-controlled instance count. Reusing a
+        // free slot was already charged when it was allocated. See
+        // `HandleCounter`.
         if next as usize == self.slots.len() {
+            if counter.used >= counter.limit {
+                bail!("cannot allocate another handle: store handle limit exceeded");
+            }
             self.slots.push(Slot::Free {
                 next: next.checked_add(1).unwrap(),
             })?;
+            counter.used += 1;
         }
         self.next = match mem::replace(&mut self.slots[next as usize], slot) {
             Slot::Free { next } => next,
             _ => unreachable!(),
         };
 
-        // Count the handle only once its slot is committed; pairs with the
-        // decrement in `remove`.
-        counter.live += 1;
-
         Ok(next + 1)
     }
 
-    fn remove(&mut self, counter: &mut HandleCounter, idx: u32) -> Result<()> {
+    /// Frees the slot at `idx` for reuse by a later `insert` into this table.
+    ///
+    /// The slot stays charged to the store's `HandleCounter`; see its docs.
+    fn remove(&mut self, idx: u32) -> Result<()> {
         let to_fill = Slot::Free { next: self.next };
-        // Decrement only after this `?`: `get_mut` rejects a freed slot, so a
-        // failed removal must not touch the counter.
         let slot = self.get_mut(idx)?;
         *slot = to_fill;
         self.next = idx - 1;
-        counter.live -= 1;
         Ok(())
     }
 
@@ -285,10 +302,34 @@ impl HandleTable {
     ///
     /// This will increase `lend_count` for both `own` and `borrow` handles and
     /// must be paired with a `resource_undo_lend` below later on (managed by
-    /// `CallContexts`).
+    /// `CallContexts`). Each lend is also charged to `counter` until then.
     ///
     /// Upon success returns the "rep" of the resource.
-    pub fn resource_lend(&mut self, idx: TypedResourceIndex) -> Result<u32> {
+    pub fn resource_lend(
+        &mut self,
+        counter: &mut HandleCounter,
+        idx: TypedResourceIndex,
+    ) -> Result<u32> {
+        self.resource_lend_impl(idx, Some(counter))
+    }
+
+    /// Like `resource_lend`, but only validates the lend, leaving `lend_count`
+    /// and the store's handle count alone.
+    ///
+    /// For lends recorded in the `lazy_lenders` buffer, whose `lend_count`
+    /// increments and handle charges are deferred until the recording thread is
+    /// forced.
+    pub fn resource_lend_deferred(&mut self, idx: TypedResourceIndex) -> Result<u32> {
+        self.resource_lend_impl(idx, None)
+    }
+
+    /// Validates a lend of `idx`, additionally counting it when given the
+    /// store's `counter`.
+    fn resource_lend_impl(
+        &mut self,
+        idx: TypedResourceIndex,
+        counter: Option<&mut HandleCounter>,
+    ) -> Result<u32> {
         match self.get_mut(idx.raw_index())? {
             Slot::ResourceOwn {
                 resource,
@@ -300,7 +341,16 @@ impl HandleTable {
                 ..
             } => {
                 let rep = resource.rep(&idx)?;
-                *lend_count = lend_count.checked_add(1).unwrap();
+                if let Some(counter) = counter {
+                    let Some(new_lend_count) = lend_count.checked_add(1) else {
+                        bail!("cannot lend resource: too many active lends")
+                    };
+                    if counter.used >= counter.limit {
+                        bail!("cannot lend resource: store handle limit exceeded");
+                    }
+                    counter.used += 1;
+                    *lend_count = new_lend_count;
+                }
                 Ok(rep)
             }
             _ => bail!("index {} is not a resource", idx.raw_index()),
@@ -308,10 +358,15 @@ impl HandleTable {
     }
 
     /// Undoes a lending operation previously performed by `resource_lend`.
-    pub fn resource_undo_lend(&mut self, idx: TypedResourceIndex) -> Result<()> {
+    pub fn resource_undo_lend(
+        &mut self,
+        counter: &mut HandleCounter,
+        idx: TypedResourceIndex,
+    ) -> Result<()> {
         match self.get_mut(idx.raw_index())? {
             Slot::ResourceOwn { lend_count, .. } | Slot::ResourceBorrow { lend_count, .. } => {
                 *lend_count -= 1;
+                counter.used -= 1;
                 Ok(())
             }
             _ => bail!("index {} is not a resource", idx.raw_index()),
@@ -323,11 +378,7 @@ impl HandleTable {
     /// This can fail if `idx` doesn't point to a resource, points to a
     /// resource (own or borrow) which is currently lent out, or points to a
     /// resource of the wrong type.
-    pub fn remove_resource(
-        &mut self,
-        counter: &mut HandleCounter,
-        idx: TypedResourceIndex,
-    ) -> Result<RemovedResource> {
+    pub fn remove_resource(&mut self, idx: TypedResourceIndex) -> Result<RemovedResource> {
         let ret = match self.get_mut(idx.raw_index())? {
             Slot::ResourceOwn {
                 resource,
@@ -354,7 +405,7 @@ impl HandleTable {
             }
             _ => bail!("index {} is not a resource", idx.raw_index()),
         };
-        self.remove(counter, idx.raw_index())?;
+        self.remove(idx.raw_index())?;
         Ok(ret)
     }
 
@@ -428,7 +479,6 @@ impl HandleTable {
     /// "done" or the writable end was witnessed as being done.
     pub fn stream_remove_readable(
         &mut self,
-        counter: &mut HandleCounter,
         expected_ty: TypeStreamTableIndex,
         idx: u32,
     ) -> Result<(u32, bool)> {
@@ -450,14 +500,13 @@ impl HandleTable {
             }
             _ => bail!("handle is not a stream"),
         };
-        self.remove(counter, idx)?;
+        self.remove(idx)?;
         Ok(ret)
     }
 
     /// Removes the writable stream handle from `idx`, returning its `rep`.
     pub fn stream_remove_writable(
         &mut self,
-        counter: &mut HandleCounter,
         expected_ty: TypeStreamTableIndex,
         idx: u32,
     ) -> Result<u32> {
@@ -479,7 +528,7 @@ impl HandleTable {
             }
             _ => bail!("handle is not a stream"),
         };
-        self.remove(counter, idx)?;
+        self.remove(idx)?;
         Ok(ret)
     }
 
@@ -553,7 +602,6 @@ impl HandleTable {
     /// "done" or the writable end was witnessed as being done.
     pub fn future_remove_readable(
         &mut self,
-        counter: &mut HandleCounter,
         expected_ty: TypeFutureTableIndex,
         idx: u32,
     ) -> Result<(u32, bool)> {
@@ -575,7 +623,7 @@ impl HandleTable {
             }
             _ => bail!("handle is not a future"),
         };
-        self.remove(counter, idx)?;
+        self.remove(idx)?;
         Ok(ret)
     }
 
@@ -584,7 +632,6 @@ impl HandleTable {
     /// value or was notified that the readable end was dropped).
     pub fn future_remove_writable(
         &mut self,
-        counter: &mut HandleCounter,
         expected_ty: TypeFutureTableIndex,
         idx: u32,
     ) -> Result<(u32, bool)> {
@@ -606,7 +653,7 @@ impl HandleTable {
             }
             _ => bail!("handle is not a future"),
         };
-        self.remove(counter, idx)?;
+        self.remove(idx)?;
         Ok(ret)
     }
 
@@ -627,12 +674,12 @@ impl HandleTable {
     /// Drops the error-context pointed to by `idx`.
     ///
     /// Returns the internal `rep`.
-    pub fn error_context_drop(&mut self, counter: &mut HandleCounter, idx: u32) -> Result<u32> {
+    pub fn error_context_drop(&mut self, idx: u32) -> Result<u32> {
         let rep = match self.get_mut(idx)? {
             Slot::ErrorContext { rep } => *rep,
             _ => bail!("handle is not an error-context"),
         };
-        self.remove(counter, idx)?;
+        self.remove(idx)?;
         Ok(rep)
     }
 
@@ -657,13 +704,13 @@ impl HandleTable {
     }
 
     /// Removes the subtask set at `idx`, returning its `rep`.
-    pub fn subtask_remove(&mut self, counter: &mut HandleCounter, idx: u32) -> Result<(u32, bool)> {
+    pub fn subtask_remove(&mut self, idx: u32) -> Result<(u32, bool)> {
         let ret = match self.get_mut(idx)? {
             Slot::GuestTask { rep } => (*rep, false),
             Slot::HostTask { rep } => (*rep, true),
             _ => bail!("handle is not a subtask"),
         };
-        self.remove(counter, idx)?;
+        self.remove(idx)?;
         Ok(ret)
     }
 
@@ -681,12 +728,12 @@ impl HandleTable {
     }
 
     /// Removes the waitable set at `idx`, returning its `rep`.
-    pub fn waitable_set_remove(&mut self, counter: &mut HandleCounter, idx: u32) -> Result<u32> {
+    pub fn waitable_set_remove(&mut self, idx: u32) -> Result<u32> {
         let ret = match self.get_mut(idx)? {
             Slot::WaitableSet { rep } => *rep,
             _ => bail!("handle is not a waitable-set"),
         };
-        self.remove(counter, idx)?;
+        self.remove(idx)?;
         Ok(ret)
     }
 
@@ -726,12 +773,12 @@ impl ThreadHandleTable {
     /// Removes the guest thread pointed to by `idx`.
     ///
     /// Returns the internal `rep`.
-    pub fn guest_thread_remove(&mut self, counter: &mut HandleCounter, idx: u32) -> Result<u32> {
+    pub fn guest_thread_remove(&mut self, idx: u32) -> Result<u32> {
         let rep = match self.0.get_mut(idx)? {
             Slot::GuestThread { rep } => *rep,
             _ => bail!("handle is not a guest thread"),
         };
-        self.0.remove(counter, idx)?;
+        self.0.remove(idx)?;
         Ok(rep)
     }
 }

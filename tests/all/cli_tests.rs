@@ -688,6 +688,22 @@ fn component_invoke_multiple_run_exports() -> Result<()> {
 
 #[test]
 #[cfg_attr(not(feature = "component-model"), ignore)]
+fn component_invoke_map() -> Result<()> {
+    let path = "tests/all/cli_tests/component-map.wat";
+    let invoke =
+        |call: &str| run_wasmtime(&["run", "-Wcomponent-model-map", "--invoke", call, path]);
+
+    // Map arguments are parsed and map results are printed in WAVE, which
+    // merges duplicate keys.
+    assert_eq!(invoke("echo({})")?, "{}\n");
+    assert_eq!(invoke("echo({3: 4, 1: 2, 3: 5,})")?, "{3: 5, 1: 2}\n");
+    assert_eq!(invoke("duplicates()")?, "{1: 30, 2: 20}\n");
+
+    Ok(())
+}
+
+#[test]
+#[cfg_attr(not(feature = "component-model"), ignore)]
 fn component_unknown_imports_default() -> Result<()> {
     let path = "tests/all/cli_tests/component-unknown-imports.wat";
 
@@ -1673,6 +1689,20 @@ mod test_programs {
             send: &mut hyper::client::conn::http1::SendRequest<String>,
             req: http::Request<String>,
         ) -> Result<http::Response<String>> {
+            // RFC 9112 section 3.2: a client sends `Host` in every HTTP/1.1
+            // request, absolute-form included, so fill it in from the target.
+            let has_host = req.headers().contains_key(http::header::HOST);
+            let authority = req.uri().authority().cloned();
+            let req = match (has_host, authority) {
+                (false, Some(authority)) => {
+                    let mut req = req;
+                    let value = http::header::HeaderValue::from_str(authority.as_str())
+                        .context("failed to make Host header value")?;
+                    req.headers_mut().insert(http::header::HOST, value);
+                    req
+                }
+                _ => req,
+            };
             let response = send
                 .send_request(req)
                 .await
@@ -2081,6 +2111,24 @@ mod test_programs {
     }
 
     #[tokio::test]
+    async fn p2_cli_serve_write_too_much() -> Result<()> {
+        let server = WasmtimeServe::new(P2_CLI_SERVE_WRITE_TOO_MUCH_COMPONENT, |cmd| {
+            cmd.arg("-Scli");
+        })?;
+        let resp = server
+            .send_request(
+                hyper::Request::builder()
+                    .uri("http://localhost/")
+                    .body(String::new())
+                    .context("failed to make request")?,
+            )
+            .await?;
+        assert!(!resp.status().is_success());
+
+        Ok(())
+    }
+
+    #[tokio::test]
     async fn p2_cli_serve_with_print() -> Result<()> {
         let server = WasmtimeServe::new(P2_CLI_SERVE_WITH_PRINT_COMPONENT, |cmd| {
             cmd.arg("-Scli");
@@ -2207,6 +2255,127 @@ start a print 1234
             .await?;
         assert!(resp.status().is_success());
 
+        Ok(())
+    }
+
+    /// Write a raw HTTP request to a serve instance and read the whole response.
+    async fn serve_raw_request(server: &WasmtimeServe, request: &[u8]) -> Result<Vec<u8>> {
+        let mut stream = TcpStream::connect(server.first_addr()).await?;
+        stream.write_all(request).await?;
+        let mut response = Vec::new();
+        tokio::time::timeout(Duration::from_secs(10), stream.read_to_end(&mut response))
+            .await
+            .expect("timed out waiting for a response")?;
+        Ok(response)
+    }
+
+    /// Send the RFC 9112 section 3.2 request table to `server`: one request with
+    /// a valid `Host` and the requests that must be rejected with a 400.
+    async fn test_rfc_9112_sec_3_2(server: &WasmtimeServe) -> Result<()> {
+        let cases: &[(&str, &[u8], &[u8])] = &[
+            (
+                "valid host",
+                b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+                b"HTTP/1.1 200",
+            ),
+            (
+                "two hosts",
+                b"GET / HTTP/1.1\r\nHost: a.example\r\nHost: b.example\r\nConnection: close\r\n\r\n",
+                b"HTTP/1.1 400",
+            ),
+            (
+                "non-ascii host",
+                b"GET / HTTP/1.1\r\nHost: \x80\r\nConnection: close\r\n\r\n",
+                b"HTTP/1.1 400",
+            ),
+            (
+                "host with userinfo",
+                b"GET / HTTP/1.1\r\nHost: user@evil.com\r\nConnection: close\r\n\r\n",
+                b"HTTP/1.1 400",
+            ),
+            (
+                "no host",
+                b"GET / HTTP/1.1\r\nConnection: close\r\n\r\n",
+                b"HTTP/1.1 400",
+            ),
+            (
+                "absolute-form without host",
+                b"GET http://localhost/ HTTP/1.1\r\nConnection: close\r\n\r\n",
+                b"HTTP/1.1 400",
+            ),
+            (
+                "absolute-form",
+                b"GET http://localhost/ HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+                b"HTTP/1.1 200",
+            ),
+            (
+                "host with bad port",
+                b"GET / HTTP/1.1\r\nHost: example.com:abc\r\nConnection: close\r\n\r\n",
+                b"HTTP/1.1 400",
+            ),
+            (
+                "host with empty port",
+                b"GET / HTTP/1.1\r\nHost: example.com:\r\nConnection: close\r\n\r\n",
+                b"HTTP/1.1 400",
+            ),
+            (
+                "host with out of range port",
+                b"GET / HTTP/1.1\r\nHost: example.com:65536\r\nConnection: close\r\n\r\n",
+                b"HTTP/1.1 400",
+            ),
+            (
+                "host with empty host",
+                b"GET / HTTP/1.1\r\nHost: :8080\r\nConnection: close\r\n\r\n",
+                b"HTTP/1.1 400",
+            ),
+            (
+                "host with port",
+                b"GET / HTTP/1.1\r\nHost: example.com:8080\r\nConnection: close\r\n\r\n",
+                b"HTTP/1.1 200",
+            ),
+            (
+                "host with ipv6",
+                b"GET / HTTP/1.1\r\nHost: [::1]\r\nConnection: close\r\n\r\n",
+                b"HTTP/1.1 200",
+            ),
+            (
+                "absolute-form with userinfo",
+                b"GET http://user@localhost/ HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+                b"HTTP/1.1 400",
+            ),
+        ];
+        for (name, request, expected) in cases {
+            let response = serve_raw_request(server, request).await?;
+            assert!(
+                response.starts_with(expected),
+                "{name}: expected {:?}, got {:?}",
+                String::from_utf8_lossy(expected),
+                String::from_utf8_lossy(&response),
+            );
+        }
+
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn p2_cli_serve_rfc_9112_sec_3_2() -> Result<()> {
+        let server = WasmtimeServe::new(P2_CLI_SERVE_HELLO_WORLD_COMPONENT, |cmd| {
+            cmd.arg("-Scli");
+        })?;
+        test_rfc_9112_sec_3_2(&server).await?;
+        server.finish()?;
+        Ok(())
+    }
+
+    #[tokio::test]
+    #[cfg_attr(not(feature = "component-model-async"), ignore)]
+    async fn p3_cli_serve_rfc_9112_sec_3_2() -> Result<()> {
+        let server = WasmtimeServe::new(P3_CLI_SERVE_HELLO_WORLD_COMPONENT, |cmd| {
+            cmd.arg("-Wcomponent-model-async");
+            cmd.arg("-Sp3,cli");
+        })?;
+        test_rfc_9112_sec_3_2(&server).await?;
+        server.finish()?;
         Ok(())
     }
 
@@ -2856,12 +3025,164 @@ start a print 1234
         .await
     }
 
+    #[derive(Clone)]
+    struct TokioExecutor;
+
+    impl<F> hyper::rt::Executor<F> for TokioExecutor
+    where
+        F: std::future::Future + Send + 'static,
+        F::Output: Send + 'static,
+    {
+        fn execute(&self, fut: F) {
+            tokio::task::spawn(fut);
+        }
+    }
+
+    /// The client speaks HTTP/2 with prior knowledge, so this only passes if
+    /// `serve` accepts h2c connections as well as HTTP/1.1 ones.
+    #[tokio::test]
+    async fn p2_cli_serve_hello_world_http2() -> Result<()> {
+        let server = WasmtimeServe::new(P2_CLI_SERVE_HELLO_WORLD_COMPONENT, |cmd| {
+            cmd.arg("-Scli");
+        })?;
+
+        let tcp = TcpStream::connect(server.first_addr()).await?;
+        let (mut send, conn) = hyper::client::conn::http2::Builder::new(TokioExecutor)
+            .handshake(wasmtime_wasi_http::io::TokioIo::new(tcp))
+            .await
+            .context("failed http2 handshake")?;
+        let conn_task = tokio::task::spawn(conn);
+
+        let response = send
+            .send_request(
+                hyper::Request::builder()
+                    .uri("http://localhost/")
+                    .body(String::new())
+                    .context("failed to make request")?,
+            )
+            .await
+            .context("error sending request")?;
+        assert!(response.status().is_success());
+
+        let body = response
+            .into_body()
+            .collect()
+            .await
+            .context("failed to read body")?;
+        assert_eq!(std::str::from_utf8(&body.to_bytes())?, "Hello, WASI!");
+
+        drop(send);
+        conn_task.await??;
+
+        server.finish()?;
+        Ok(())
+    }
+
+    async fn h2_request_status(uri: &str, hosts: &[&str]) -> Result<u16> {
+        let server = WasmtimeServe::new(P2_CLI_SERVE_HELLO_WORLD_COMPONENT, |cmd| {
+            cmd.arg("-Scli");
+        })?;
+        let tcp = TcpStream::connect(server.first_addr()).await?;
+        let (mut send, conn) = hyper::client::conn::http2::Builder::new(TokioExecutor)
+            .handshake(wasmtime_wasi_http::io::TokioIo::new(tcp))
+            .await
+            .context("failed http2 handshake")?;
+        let mut conn_task = tokio::task::spawn(conn);
+        let mut request = hyper::Request::builder()
+            .uri(uri)
+            .body(String::new())
+            .context("failed to make request")?;
+        for host in hosts {
+            request.headers_mut().append("host", host.parse()?);
+        }
+        let status = send
+            .send_request(request)
+            .await
+            .context("error sending request")?
+            .status()
+            .as_u16();
+        drop(send);
+        if tokio::time::timeout(Duration::from_secs(5), &mut conn_task)
+            .await
+            .is_err()
+        {
+            conn_task.abort();
+        }
+        server.finish()?;
+        Ok(status)
+    }
+
+    #[tokio::test]
+    async fn p2_cli_serve_host_validation_http2() -> Result<()> {
+        assert_eq!(h2_request_status("http://a.example/", &[]).await?, 200);
+        assert_eq!(
+            h2_request_status("http://a.example/", &["a.example", "a.example"]).await?,
+            400
+        );
+        assert_eq!(
+            h2_request_status("http://a.example/", &["user@a.example"]).await?,
+            400
+        );
+        assert_eq!(
+            h2_request_status("http://a.example/", &["a.example"]).await?,
+            200
+        );
+        assert_eq!(
+            h2_request_status("http://a.example/", &["b.example"]).await?,
+            400
+        );
+        assert_eq!(h2_request_status("http://user@a.example/", &[]).await?, 400);
+        Ok(())
+    }
+
     #[tokio::test]
     async fn p2_cli_serve_hello_world() -> Result<()> {
         cli_serve_hello_world(P2_CLI_SERVE_HELLO_WORLD_COMPONENT, 1, 1, |cmd| {
             cmd.arg("-Scli");
         })
         .await
+    }
+
+    #[tokio::test]
+    #[cfg_attr(not(feature = "component-model-async"), ignore)]
+    async fn p3_cli_serve_trap_mid_body() -> Result<()> {
+        cli_serve_trap_mid_body(P3_CLI_SERVE_HELLO_WORLD_COMPONENT, |cmd| {
+            cmd.arg("-Wcomponent-model-async");
+            cmd.arg("-Sp3,cli");
+        })
+        .await
+    }
+
+    #[tokio::test]
+    async fn p2_cli_serve_trap_mid_body() -> Result<()> {
+        cli_serve_trap_mid_body(P2_CLI_SERVE_HELLO_WORLD_COMPONENT, |cmd| {
+            cmd.arg("-Scli");
+        })
+        .await
+    }
+
+    /// A guest trapping while streaming a chunked response body must not
+    /// produce a response that looks complete to the client.
+    async fn cli_serve_trap_mid_body(
+        component: &str,
+        configure: impl FnOnce(&mut Command),
+    ) -> Result<()> {
+        let server = WasmtimeServe::new(component, configure)?;
+        let result = server
+            .send_request(
+                hyper::Request::builder()
+                    .uri("http://localhost/trap")
+                    .body(String::new())
+                    .context("failed to make request")?,
+            )
+            .await;
+        assert!(
+            result.is_err(),
+            "truncated body looked complete: {result:?}"
+        );
+        let (_, stderr) = server.finish()?;
+        assert!(stderr.contains("unreachable"), "{stderr}");
+        Ok(())
     }
 
     const CONNECTION_COUNT_MANY: usize = 20;
@@ -3537,6 +3858,139 @@ start a print 1234
         Ok(())
     }
 
+    /// The streamed body outlives `-W timeout` when `--post-return-timeout`
+    /// gives post-return work a longer limit.
+    #[tokio::test]
+    #[cfg_attr(not(feature = "component-model-async"), ignore)]
+    async fn p3_cli_serve_post_return_stream() -> Result<()> {
+        let server = WasmtimeServe::new(P3_CLI_SERVE_POST_RETURN_STREAM_COMPONENT, move |cmd| {
+            cmd.arg("-Wcomponent-model-async");
+            cmd.arg("-Sp3,cli");
+            cmd.arg("-Wtimeout=1s");
+            cmd.arg("--post-return-timeout=60s");
+        })?;
+        let resp = server
+            .send_request(
+                hyper::Request::builder()
+                    .uri("http://localhost/")
+                    .body(String::new())
+                    .context("failed to make request")?,
+            )
+            .await?;
+        assert!(resp.status().is_success());
+        assert_eq!(resp.body(), "123");
+
+        server.finish()?;
+        Ok(())
+    }
+
+    /// With only `-W timeout` set, the post-return timeout inherits it, so the
+    /// ~3s body stream is cut off after ~1s.
+    #[tokio::test]
+    #[cfg_attr(not(feature = "component-model-async"), ignore)]
+    async fn p3_cli_serve_post_return_stream_default_timeout() -> Result<()> {
+        let server = WasmtimeServe::new(P3_CLI_SERVE_POST_RETURN_STREAM_COMPONENT, move |cmd| {
+            cmd.arg("-Wcomponent-model-async");
+            cmd.arg("-Sp3,cli");
+            cmd.arg("-Wtimeout=1s");
+        })?;
+        let resp = server
+            .send_request(
+                hyper::Request::builder()
+                    .uri("http://localhost/")
+                    .body(String::new())
+                    .context("failed to make request")?,
+            )
+            .await?;
+        assert!(resp.status().is_success());
+        assert!(
+            resp.body().starts_with("1") && resp.body() != "123",
+            "expected the post-return timeout to cut off the stream; got {:?}",
+            resp.body()
+        );
+
+        let (_stdout, stderr) = server.finish()?;
+        assert!(stderr.contains("guest timed out"), "stderr: {stderr}");
+        Ok(())
+    }
+
+    /// With only `--post-return-timeout` set, post-return work that is blocked
+    /// in a filesystem call is still cut off when the deadline elapses.
+    #[cfg(unix)]
+    #[tokio::test]
+    #[cfg_attr(not(feature = "component-model-async"), ignore)]
+    async fn p3_cli_serve_post_return_blocking_open() -> Result<()> {
+        use std::os::unix::ffi::OsStrExt;
+
+        let dir = tempfile::TempDir::new()?;
+        let fifo = dir.path().join("fifo");
+        let path = std::ffi::CString::new(fifo.as_os_str().as_bytes())?;
+        // SAFETY: `path` is a valid NUL-terminated string that outlives the call.
+        if unsafe { libc::mkfifo(path.as_ptr(), 0o600) } != 0 {
+            bail!("failed to create fifo: {}", io::Error::last_os_error());
+        }
+
+        let server = WasmtimeServe::new(P3_CLI_SERVE_POST_RETURN_BLOCKING_OPEN_COMPONENT, |cmd| {
+            cmd.arg("-Wcomponent-model-async");
+            cmd.arg("-Sp3,cli");
+            cmd.arg("--post-return-timeout=1s");
+            cmd.arg(format!("--dir={}::/", dir.path().display()));
+        })?;
+
+        let request = hyper::Request::builder()
+            .uri("http://localhost/")
+            .body(String::new())
+            .context("failed to make request")?;
+        let resp = tokio::time::timeout(Duration::from_secs(30), server.send_request(request))
+            .await
+            .context("request did not complete within 30s")??;
+        assert!(resp.status().is_success());
+        assert!(
+            resp.body().is_empty(),
+            "expected the instance to be dropped while its open was still blocked; got {:?}",
+            resp.body()
+        );
+
+        // The guest's open is still blocked on a background thread; give it a
+        // writer so the server can shut down.
+        thread::spawn(move || std::fs::OpenOptions::new().write(true).open(fifo));
+
+        let (_stdout, stderr) = server.finish()?;
+        assert!(stderr.contains("guest timed out"), "stderr: {stderr}");
+        Ok(())
+    }
+
+    #[cfg(not(unix))]
+    #[tokio::test]
+    async fn p3_cli_serve_post_return_blocking_open() -> Result<()> {
+        Ok(())
+    }
+
+    /// With only `--post-return-timeout` set, post-return work that never
+    /// yields is still cut off when the deadline elapses.
+    #[tokio::test]
+    #[cfg_attr(not(feature = "component-model-async"), ignore)]
+    async fn p3_cli_serve_post_return_spin() -> Result<()> {
+        let server = WasmtimeServe::new(P3_CLI_SERVE_POST_RETURN_SPIN_COMPONENT, move |cmd| {
+            cmd.arg("-Wcomponent-model-async");
+            cmd.arg("-Sp3,cli");
+            cmd.arg("--post-return-timeout=1s");
+        })?;
+        let request = hyper::Request::builder()
+            .uri("http://localhost/")
+            .body(String::new())
+            .context("failed to make request")?;
+        let resp = tokio::time::timeout(Duration::from_secs(30), server.send_request(request))
+            .await
+            .context("request did not complete within 30s")??;
+        assert!(resp.status().is_success());
+        assert!(resp.body().is_empty(), "got {:?}", resp.body());
+
+        let (_stdout, stderr) = server.finish()?;
+        assert!(stderr.contains("guest timed out"), "stderr: {stderr}");
+        Ok(())
+    }
+
     #[test]
     fn p3_cli_many_stream() -> Result<()> {
         run_wasmtime(&["run", "-Smax-resources=100", P3_CLI_MANY_STREAM_COMPONENT])?;
@@ -3546,6 +4000,26 @@ start a print 1234
     #[test]
     fn p3_cli_deny_listen() -> Result<()> {
         run_wasmtime(&["run", "-Stcp", P3_CLI_DENY_LISTEN_COMPONENT])?;
+        Ok(())
+    }
+
+    #[test]
+    fn p2_cli_stdout_write_too_much() -> Result<()> {
+        // With `-Sinherit-stdout=n` stdout is a sink, so writing past the
+        // permit reported by `check-write` has to trap.
+        let output = super::wasmtime(&[
+            "run",
+            "-Sinherit-stdout=n",
+            P2_CLI_STDOUT_WRITE_TOO_MUCH_COMPONENT,
+        ])?
+        .output()?;
+        // The stdout stream is a sink, so nothing is expected on stdout.
+        assert_eq!(output.stdout, b"");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            stderr.contains("write exceeded budget"),
+            "bad stderr: {stderr}"
+        );
         Ok(())
     }
 

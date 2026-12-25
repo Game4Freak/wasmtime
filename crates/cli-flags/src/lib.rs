@@ -271,6 +271,10 @@ wasmtime_option_group! {
         /// Controls whether native unwind information is present in compiled
         /// object files.
         pub native_unwind_info: Option<bool>,
+        /// Whether compiled code includes the hooks needed to run in a
+        /// Wasmtime built with AddressSanitizer (defaults to whether this
+        /// Wasmtime was built with AddressSanitizer).
+        pub asan_compatible_code: Option<bool>,
 
         /// Whether to perform function inlining during compilation.
         #[serde(default)]
@@ -446,7 +450,11 @@ wasmtime_option_group! {
         /// useful for tracking down a backtrace of what is requesting so much
         /// memory, for example.
         pub trap_on_grow_failure: Option<bool>,
-        /// Maximum execution time of wasm code before timing out (1, 2s, 100ms, etc)
+        /// Maximum execution time of wasm code before timing out (1, 2s, 100ms, etc).
+        ///
+        /// Note that when this option is not set, malicious wasm code may
+        /// cause the host process to become unresponsive to inputs including
+        /// SIGTERM.
         pub timeout: Option<Duration>,
         /// Configures support for all WebAssembly proposals implemented.
         pub all_proposals: Option<bool>,
@@ -631,7 +639,11 @@ wasmtime_option_group! {
         pub max_resources: Option<usize>,
         /// Fuel to use for all hostcalls to limit guest<->host data transfer.
         pub hostcall_fuel: Option<usize>,
-        /// Maximum number of simultaneously-live component-model handles (e.g.
+        /// Maximum size, in bytes, of a single WASI filesystem or socket read
+        /// or write, which bounds the host buffer allocated per I/O operation.
+        /// (default: 2MiB)
+        pub max_io_size: Option<NonZeroUsize>,
+        /// Maximum number of component-model handle-table slots (e.g. for
         /// resources, streams, futures) per store; allocating past it traps.
         /// (default: 100000)
         pub max_component_handles: Option<usize>,
@@ -1115,6 +1127,9 @@ impl CommonOptions {
         if let Some(enable) = self.codegen.native_unwind_info {
             config.native_unwind_info(enable);
         }
+        if let Some(enable) = self.codegen.asan_compatible_code {
+            config.asan_compatible_code(enable);
+        }
         if let Some(enable) = self.codegen.inlining {
             config.compiler_inlining(enable);
         }
@@ -1483,6 +1498,7 @@ impl CommonOptions {
                 cranelift_debug_verifier: engine.get_cranelift_debug_verifier(),
                 inlining: Some(engine.get_compiler_inlining()),
                 native_unwind_info: engine.get_native_unwind_info(),
+                asan_compatible_code: Some(engine.get_asan_compatible_code()),
                 parallel_compilation: Some(engine.get_parallel_compilation()),
                 metadata_for_internal_asserts: Some(engine.get_metadata_for_internal_asserts()),
                 metadata_for_gc_heap_corruption: Some(engine.get_metadata_for_gc_heap_corruption()),

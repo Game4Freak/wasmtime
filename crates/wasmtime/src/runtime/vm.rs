@@ -109,7 +109,7 @@ pub use crate::runtime::vm::instance::{
     PoolConcurrencyLimitError, PoolingAllocatorMetrics, PoolingInstanceAllocator,
 };
 pub use crate::runtime::vm::interpreter::*;
-pub use crate::runtime::vm::memory::{Memory, RuntimeMemoryCreator, SharedMemory};
+pub use crate::runtime::vm::memory::{Memory, SharedMemory};
 pub use crate::runtime::vm::mmap_vec::MmapVec;
 pub use crate::runtime::vm::provenance::*;
 pub use crate::runtime::vm::stack_switching::*;
@@ -136,6 +136,8 @@ pub use crate::runtime::vm::vmcontext::VMDrcHeapData;
 pub use crate::runtime::vm::vmcontext::VMLazyThread;
 #[cfg(feature = "gc-null")]
 pub use crate::runtime::vm::vmcontext::VMNullHeapData;
+#[cfg(feature = "component-model")]
+pub use crate::runtime::vm::vmcontext::VMResourceIndex;
 pub use crate::runtime::vm::vmcontext::{
     VMArrayCallHostFuncContext, VMCommonStackInformation, VMContRef, VMContext, VMFuncRef,
     VMFunctionImport, VMGlobalDefinition, VMGlobalImport, VMGlobalKind, VMHostArray,

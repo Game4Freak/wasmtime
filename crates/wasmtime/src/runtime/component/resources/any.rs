@@ -16,7 +16,7 @@ use crate::component::resources::{HostResourceIndex, HostResourceTables};
 use crate::component::{ComponentType, Lift, Lower, Resource, ResourceDynamic, ResourceType};
 use crate::prelude::*;
 use crate::runtime::vm::{UncaughtException, ValRaw};
-use crate::{AsContextMut, StoreContextMut, Trap};
+use crate::{AsContextMut, StoreContextMut};
 use core::mem::MaybeUninit;
 use core::ptr::NonNull;
 use wasmtime_environ::component::{CanonicalAbiInfo, InterfaceType};
@@ -276,21 +276,29 @@ impl ResourceAny {
         self.resource_drop_impl(&mut store)
     }
 
-    /// Drops this resource without the `validate_sync_call` check that the
-    /// public [`ResourceAny::resource_drop`] performs.
+    /// Releases this borrowed resource.
     ///
-    /// This is for dropping handles that are already owned by the host while it
-    /// is servicing a guest call, such as the parameters handed to an unknown
-    /// import stubbed by
-    /// [`Linker::define_unknown_imports_as_default_values`](crate::component::Linker::define_unknown_imports_as_default_values).
-    /// Such a stub always runs on a fiber, where `validate_sync_call` would
-    /// reject the public entry point even though the drop itself is the same
-    /// bookkeeping the runtime does whenever a guest drops a handle mid-call.
-    pub(crate) fn resource_drop_in_guest_call<T: 'static>(
-        self,
-        store: &mut StoreContextMut<'_, T>,
-    ) -> Result<()> {
-        self.resource_drop_impl(store)
+    /// Releasing a borrow never runs a destructor, so unlike
+    /// [`ResourceAny::resource_drop`] and friends this can be used however the
+    /// store is being driven.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if this resource is owned rather than borrowed; owned
+    /// resources must be destroyed with [`ResourceAny::resource_drop`],
+    /// `ResourceAny::resource_drop_async`, or
+    /// `ResourceAny::resource_drop_concurrent` instead.
+    ///
+    /// Also returns an error if this borrow does not belong to `store` or has
+    /// already been released.
+    pub fn drop_borrow(self, mut store: impl AsContextMut) -> Result<()> {
+        ensure!(
+            !self.owned,
+            "cannot use `drop_borrow` on an owned resource, use `resource_drop` instead"
+        );
+        // This is guaranteed to not actually recursively invoke wasm or other
+        // destructors so it's safe to call.
+        self.resource_drop_impl(&mut store.as_context_mut())
     }
 
     /// Same as [`ResourceAny::resource_drop`] except for use with async stores
@@ -377,10 +385,6 @@ impl ResourceAny {
 
             _ => unreachable!(),
         };
-
-        if slot.instance.is_some() && !store.0.may_enter() {
-            bail!(Trap::CannotEnterComponent);
-        }
 
         let dtor = match slot.dtor {
             Some(dtor) => dtor.as_non_null(),

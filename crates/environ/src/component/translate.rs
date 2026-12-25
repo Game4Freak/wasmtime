@@ -14,8 +14,8 @@ use indexmap::IndexMap;
 use std::collections::{HashMap, HashSet};
 use std::mem;
 use wasmparser::component_types::{
-    AliasableResourceId, ComponentCoreModuleTypeId, ComponentDefinedTypeId, ComponentEntityType,
-    ComponentFuncTypeId, ComponentInstanceTypeId, ComponentValType,
+    AliasableResourceId, ComponentCoreModuleTypeId, ComponentCoreTypeId, ComponentDefinedTypeId,
+    ComponentEntityType, ComponentFuncTypeId, ComponentInstanceTypeId, ComponentValType,
 };
 use wasmparser::types::Types;
 use wasmparser::{Chunk, ComponentExternName, Encoding, Parser, Payload, Validator};
@@ -547,8 +547,30 @@ impl<'a, 'data> Translator<'a, 'data> {
             component.finish(self.types.types_mut_for_inlining(), self.result.types_ref())?;
 
         self.analyze_imports(&translation);
+        self.mark_component_internal_modules(&translation);
 
         Ok((translation, self.static_modules))
+    }
+
+    /// Mark every module that this component does not export as
+    /// `Module::component_internal`.
+    ///
+    /// `analyze_same_vmctx_imports` and `analyze_imports` specialize such
+    /// modules to the instantiations that the component itself performs, on
+    /// the basis that nothing else can instantiate them. Exports are not the
+    /// only way for a module to reach the host, though: backtraces and core
+    /// dumps, for example, hand out the module of every frame. Recording which
+    /// modules were compiled under that assumption lets the runtime uphold it
+    /// by refusing to instantiate them on the host's behalf.
+    fn mark_component_internal_modules(&mut self, translation: &ComponentTranslation) {
+        for module in self.static_modules.values_mut() {
+            module.module.component_internal = true;
+        }
+        for item in translation.component.export_items.values() {
+            if let Export::ModuleStatic { index, .. } = item {
+                self.static_modules[*index].module.component_internal = false;
+            }
+        }
     }
 
     /// Record everything we statically know about each module's imports.
@@ -903,17 +925,21 @@ impl<'a, 'data> Translator<'a, 'data> {
                     .core_type_count_in_component();
                 self.validator.core_type_section(&s)?;
                 let types = self.validator.types(0).unwrap();
-                for ty in s {
-                    match ty? {
-                        wasmparser::CoreType::Rec(group) => {
-                            let id = types.core_type_at_in_component(index).unwrap_sub();
+                let count = types.core_type_count_in_component();
+                while index < count {
+                    match types.core_type_at_in_component(index) {
+                        // The current type index is always the first type of
+                        // its rec group, so intern the group and then skip
+                        // past the rest of its types.
+                        ComponentCoreTypeId::Sub(id) => {
                             let group_id = types.rec_group_id_of(id);
                             self.types
                                 .module_types_builder()
                                 .intern_rec_group(types, group_id)?;
-                            index += u32::try_from(group.types().len()).unwrap();
+                            index +=
+                                u32::try_from(types.rec_group_elements(group_id).len()).unwrap();
                         }
-                        wasmparser::CoreType::Module(_) => index += 1,
+                        ComponentCoreTypeId::Module(_) => index += 1,
                     }
                 }
             }

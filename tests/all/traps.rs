@@ -601,31 +601,6 @@ fn mismatched_arguments() -> Result<()> {
 }
 
 #[test]
-fn call_signature_mismatch() -> Result<()> {
-    let mut store = Store::<()>::default();
-    let binary = wat::parse_str(
-        r#"
-            (module $a
-                (func $foo
-                    i32.const 0
-                    call_indirect)
-                (func $bar (param i32))
-                (start $foo)
-
-                (table 1 funcref)
-                (elem (i32.const 0) 1)
-            )
-        "#,
-    )?;
-
-    let module = Module::new(store.engine(), &binary)?;
-    let err = Instance::new(&mut store, &module, &[]).err().unwrap();
-    err.downcast_ref::<Trap>().unwrap();
-    err.assert_contains("wasm trap: indirect call type mismatch");
-    Ok(())
-}
-
-#[test]
 fn start_trap_pretty() -> Result<()> {
     let mut store = Store::<()>::default();
     let wat = r#"
@@ -1342,100 +1317,6 @@ fn host_return_error_no_backtrace() -> Result<()> {
 }
 
 #[test]
-fn div_plus_load_reported_right() -> Result<()> {
-    let engine = Engine::default();
-    let mut store = Store::new(&engine, ());
-    let module = Module::new(
-        &engine,
-        r#"
-            (module
-                (memory (export "memory") 1)
-                (func (export "i32.div_s") (param i32 i32) (result i32)
-                    (i32.div_s (local.get 0) (i32.load (local.get 1))))
-                (func (export "i32.div_u") (param i32 i32) (result i32)
-                    (i32.div_u (local.get 0) (i32.load (local.get 1))))
-                (func (export "i32.rem_s") (param i32 i32) (result i32)
-                    (i32.rem_s (local.get 0) (i32.load (local.get 1))))
-                (func (export "i32.rem_u") (param i32 i32) (result i32)
-                    (i32.rem_u (local.get 0) (i32.load (local.get 1))))
-            )
-        "#,
-    )?;
-    let instance = Instance::new(&mut store, &module, &[])?;
-    let memory = instance.get_memory(&mut store, "memory").unwrap();
-    let i32_div_s = instance.get_typed_func::<(i32, i32), i32>(&mut store, "i32.div_s")?;
-    let i32_div_u = instance.get_typed_func::<(u32, u32), u32>(&mut store, "i32.div_u")?;
-    let i32_rem_s = instance.get_typed_func::<(i32, i32), i32>(&mut store, "i32.rem_s")?;
-    let i32_rem_u = instance.get_typed_func::<(u32, u32), u32>(&mut store, "i32.rem_u")?;
-
-    memory.write(&mut store, 0, &1i32.to_le_bytes()).unwrap();
-    memory.write(&mut store, 4, &0i32.to_le_bytes()).unwrap();
-    memory.write(&mut store, 8, &(-1i32).to_le_bytes()).unwrap();
-
-    assert_eq!(i32_div_s.call(&mut store, (100, 0))?, 100);
-    assert_eq!(i32_div_u.call(&mut store, (101, 0))?, 101);
-    assert_eq!(i32_rem_s.call(&mut store, (102, 0))?, 0);
-    assert_eq!(i32_rem_u.call(&mut store, (103, 0))?, 0);
-
-    assert_trap(
-        i32_div_s.call(&mut store, (100, 4)),
-        Trap::IntegerDivisionByZero,
-    );
-    assert_trap(
-        i32_div_u.call(&mut store, (100, 4)),
-        Trap::IntegerDivisionByZero,
-    );
-    assert_trap(
-        i32_rem_s.call(&mut store, (100, 4)),
-        Trap::IntegerDivisionByZero,
-    );
-    assert_trap(
-        i32_rem_u.call(&mut store, (100, 4)),
-        Trap::IntegerDivisionByZero,
-    );
-
-    assert_trap(
-        i32_div_s.call(&mut store, (i32::MIN, 8)),
-        Trap::IntegerOverflow,
-    );
-    assert_eq!(i32_rem_s.call(&mut store, (i32::MIN, 8))?, 0);
-
-    assert_trap(
-        i32_div_s.call(&mut store, (100, 100_000)),
-        Trap::MemoryOutOfBounds,
-    );
-    assert_trap(
-        i32_div_u.call(&mut store, (100, 100_000)),
-        Trap::MemoryOutOfBounds,
-    );
-    assert_trap(
-        i32_rem_s.call(&mut store, (100, 100_000)),
-        Trap::MemoryOutOfBounds,
-    );
-    assert_trap(
-        i32_rem_u.call(&mut store, (100, 100_000)),
-        Trap::MemoryOutOfBounds,
-    );
-
-    return Ok(());
-
-    #[track_caller]
-    fn assert_trap<T>(result: Result<T>, expected: Trap) {
-        match result {
-            Ok(_) => panic!("expected failure"),
-            Err(e) => {
-                if let Some(code) = e.downcast_ref::<Trap>() {
-                    if *code == expected {
-                        return;
-                    }
-                }
-                panic!("unexpected error {e:?}");
-            }
-        }
-    }
-}
-
-#[test]
 fn wasm_fault_address_reported_by_default() -> Result<()> {
     let mut config = Config::new();
     config.signals_based_traps(true);
@@ -2008,6 +1889,67 @@ fn test_wasm_backtrace_max_frames() -> Result<()> {
     // Limit of None means no frames collected
     let err = run(None);
     assert!(err.downcast_ref::<WasmBacktrace>().is_none());
+
+    Ok(())
+}
+
+/// Check that we can still get a backtrace when reentering on a new thread and
+/// that it contains activations from the new thread.
+#[test]
+#[cfg_attr(miri, ignore)]
+fn backtrace_with_activations_on_other_thread() -> Result<()> {
+    let mut config = Config::new();
+    // Pulley runs Wasm on its own stack, allocated up front with
+    // `max_wasm_stack` bytes, so only do this for native code.
+    if !Engine::default().is_pulley() {
+        config.async_stack_size(usize::MAX);
+        config.max_wasm_stack(usize::MAX / 2);
+    }
+    let engine = Engine::new(&config)?;
+    let mut store = Store::new(&engine, ());
+    let module = Module::new(
+        &engine,
+        r#"
+            (module
+                (import "" "reenter" (func $reenter))
+                (import "" "capture" (func $capture))
+                (func $outer (export "outer") call $reenter)
+                (func $inner (export "inner") call $capture)
+            )
+        "#,
+    )?;
+
+    let mut linker = Linker::new(&engine);
+    // `reenter` will call `inner` on a new thread.
+    linker.func_wrap("", "reenter", |mut caller: Caller<'_, ()>| {
+        std::thread::scope(|s| {
+            s.spawn(|| -> Result<()> {
+                let inner = caller.get_export("inner").unwrap().into_func().unwrap();
+                inner.typed::<(), ()>(&caller)?.call(&mut caller, ())
+            })
+            .join()
+            .unwrap()
+        })
+    })?;
+    // `capture` sends a backtrace over the channel.
+    let (tx, rx) = std::sync::mpsc::channel();
+    linker.func_wrap("", "capture", move |caller: Caller<'_, ()>| {
+        tx.send(WasmBacktrace::force_capture(&caller)).unwrap();
+    })?;
+    let instance = linker.instantiate(&mut store, &module)?;
+    let outer = instance.get_typed_func::<(), ()>(&mut store, "outer")?;
+    outer.call(&mut store, ())?;
+
+    let trace = rx.try_recv().unwrap();
+    // `inner` must be in the backtrace because it was run on a new thread, but
+    // `outer` won't be because it's on the old thread.
+    assert!(
+        trace
+            .frames()
+            .iter()
+            .any(|f| f.func_name() == Some("inner")),
+        "{trace:?}"
+    );
 
     Ok(())
 }

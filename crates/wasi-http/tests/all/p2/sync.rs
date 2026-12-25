@@ -5,11 +5,20 @@ use wasmtime_wasi::p2::bindings::sync::Command;
 foreach_p2_http!(assert_test_exists);
 
 fn run(path: &str, server: &Server) -> Result<()> {
+    run_with_send_request(path, server, None)
+}
+
+fn run_with_send_request(
+    path: &str,
+    server: &Server,
+    send_request: Option<RequestSender>,
+) -> Result<()> {
     let engine = test_programs_artifacts::engine(|config| {
         config.wasm_backtrace_details(wasmtime::WasmBacktraceDetails::Enable);
     });
     let component = Component::from_file(&engine, path)?;
     let mut store = store(&engine, server);
+    store.data_mut().hooks.send_request = send_request;
     let mut linker = Linker::new(&engine);
     wasmtime_wasi::p2::add_to_linker_sync(&mut linker)?;
     wasmtime_wasi_http::p2::add_only_http_to_linker_sync(&mut linker)?;
@@ -118,9 +127,36 @@ fn p2_http_outbound_request_response_build() -> Result<()> {
 }
 
 #[test_log::test]
+fn p2_http_outbound_request_content_length_excess() -> Result<()> {
+    let server = Server::http1(1)?;
+    let (send_request, received) = recording_send_request();
+    run_with_send_request(
+        P2_HTTP_OUTBOUND_REQUEST_CONTENT_LENGTH_EXCESS_COMPONENT,
+        &server,
+        Some(send_request),
+    )?;
+    assert_content_length_excess_not_sent(received);
+    Ok(())
+}
+
+#[test_log::test]
 fn p2_http_outbound_request_content_length() -> Result<()> {
     let server = Server::http1(1)?;
     run(P2_HTTP_OUTBOUND_REQUEST_CONTENT_LENGTH_COMPONENT, &server)
+}
+
+#[test_log::test]
+fn p2_http_outbound_request_forward_duplicate_content_length() -> Result<()> {
+    // `run` blocks on its own runtime so this can't be driven by another one,
+    // but nothing here awaits anything, so a single poll completes it.
+    crate::shared::forward_duplicate_content_length(async |server| {
+        run(
+            P2_HTTP_OUTBOUND_REQUEST_FORWARD_DUPLICATE_CONTENT_LENGTH_COMPONENT,
+            server,
+        )
+    })
+    .now_or_never()
+    .expect("future completes without awaiting")
 }
 
 #[test_log::test]

@@ -1,6 +1,6 @@
 use wasmtime::Result;
 use wasmtime::component::*;
-use wasmtime::{Module, Store};
+use wasmtime::{Module, Store, StoreContextMut, Trap};
 
 #[test]
 #[cfg_attr(miri, ignore)]
@@ -225,6 +225,154 @@ fn export_type_ascription_hides_exports() -> Result<()> {
         .unwrap();
     let f = instance.get_typed_func::<(), (u32,)>(&mut store, &f)?;
     assert_eq!(f.call(&mut store, ())?, (1,));
+
+    Ok(())
+}
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn start_function_not_run_in_poisoned_store() -> Result<()> {
+    let engine = super::engine();
+
+    let trapper = Component::new(
+        &engine,
+        r#"
+(component
+  (core module $m (func (export "trap") unreachable))
+  (core instance $m (instantiate $m))
+  (func (export "trap") (canon lift (core func $m "trap")))
+)
+        "#,
+    )?;
+
+    // The start function calls a host import so we can observe whether it
+    // ran.
+    let starter = Component::new(
+        &engine,
+        r#"
+            (component
+              (import "ran" (func $ran))
+              (core func $ran_lower (canon lower (func $ran)))
+              (core module $m
+                (import "host" "ran" (func $ran))
+                (func $start call $ran)
+                (start $start)
+              )
+              (core instance (instantiate $m
+                (with "host" (instance (export "ran" (func $ran_lower))))
+              ))
+            )
+        "#,
+    )?;
+
+    let mut store = Store::new(&engine, false);
+    let mut linker = Linker::new(&engine);
+    linker
+        .root()
+        .func_wrap("ran", |mut store: StoreContextMut<'_, bool>, _: ()| {
+            *store.data_mut() = true;
+            Ok(())
+        })?;
+
+    // Poison the store with a trap.
+    let instance = linker.instantiate(&mut store, &trapper)?;
+    let trap = instance.get_typed_func::<(), ()>(&mut store, "trap")?;
+    assert!(trap.call(&mut store, ()).is_err());
+
+    // Instantiating into the poisoned store must fail without running the
+    // start function.
+    let err = linker.instantiate(&mut store, &starter).unwrap_err();
+    assert_eq!(
+        err.downcast_ref::<Trap>(),
+        Some(&Trap::CannotEnterComponent),
+        "{err:?}"
+    );
+    assert!(!*store.data(), "start function ran in a poisoned store");
+
+    Ok(())
+}
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn host_cannot_instantiate_unexported_modules() -> Result<()> {
+    let engine = super::engine();
+    let component = Component::new(
+        &engine,
+        r#"
+            (component
+                (core module $internal (func (export "run") unreachable))
+                (core module $exported (func (export "run") unreachable))
+                (core instance $i (instantiate $internal))
+                (core instance $e (instantiate $exported))
+                (func (export "internal") (canon lift (core func $i "run")))
+                (func (export "exported") (canon lift (core func $e "run")))
+                (export "m" (core module $exported))
+            )
+        "#,
+    )?;
+    let importer = Component::new(
+        &engine,
+        r#"
+            (component
+                (import "m" (core module $m (export "run" (func))))
+                (core instance (instantiate $m))
+            )
+        "#,
+    )?;
+
+    // Modules that a component doesn't export are compiled for that component's
+    // own instantiations of them only. The host can still acquire them, for
+    // example through a backtrace, but must not be able to instantiate them.
+    // That is also the case when the component is loaded from a precompiled
+    // artifact.
+    let deserialized = unsafe { Component::deserialize(&engine, component.serialize()?)? };
+    for component in [&component, &deserialized] {
+        for (name, exported) in [("internal", false), ("exported", true)] {
+            let mut store = Store::new(&engine, ());
+            let instance = Linker::new(&engine).instantiate(&mut store, component)?;
+            let func = instance.get_typed_func::<(), ()>(&mut store, name)?;
+            let err = func.call(&mut store, ()).unwrap_err();
+            let trace = err.downcast_ref::<wasmtime::WasmBacktrace>().unwrap();
+            let module = trace.frames()[0].module();
+
+            let check = |result: Result<()>| {
+                if exported {
+                    result.unwrap();
+                } else {
+                    let err = result.unwrap_err();
+                    assert!(
+                        format!("{err:?}").contains("internal to a component"),
+                        "bad error: {err:?}"
+                    );
+                }
+            };
+
+            let mut store = Store::new(&engine, ());
+            check(wasmtime::Instance::new(&mut store, module, &[]).map(|_| ()));
+            check(
+                wasmtime::Linker::new(&engine)
+                    .instantiate(&mut store, module)
+                    .map(|_| ()),
+            );
+            check(
+                wasmtime::Linker::<()>::new(&engine)
+                    .instantiate_pre(module)
+                    .map(|_| ()),
+            );
+            check(
+                wasmtime::Linker::new(&engine)
+                    .module(&mut store, "m", module)
+                    .map(|_| ()),
+            );
+
+            // Nor can such a module be given to another component to
+            // instantiate.
+            let mut linker = Linker::new(&engine);
+            linker.root().module("m", module)?;
+            check(linker.instantiate_pre(&importer).map(|_| ()));
+            check(linker.instantiate(&mut store, &importer).map(|_| ()));
+        }
+    }
 
     Ok(())
 }
