@@ -72,7 +72,7 @@
 ;;       pushq   %rbp
 ;;       movq    %rsp, %rbp
 ;;       movq    8(%rdi), %r10
-;;       movq    0x18(%r10), %r10
+;;       movq    0x10(%r10), %r10
 ;;       addq    $0x20, %r10
 ;;       cmpq    %rsp, %r10
 ;;       ja      0x114
@@ -131,7 +131,7 @@
 ;;       pushq   %rbp
 ;;       movq    %rsp, %rbp
 ;;       movq    8(%rdi), %r10
-;;       movq    0x18(%r10), %r10
+;;       movq    0x10(%r10), %r10
 ;;       addq    $0x10, %r10
 ;;       cmpq    %rsp, %r10
 ;;       ja      0x18a
@@ -195,7 +195,7 @@
 ;;       pushq   %rbp
 ;;       movq    %rsp, %rbp
 ;;       movq    8(%rdi), %r10
-;;       movq    0x18(%r10), %r10
+;;       movq    0x10(%r10), %r10
 ;;       addq    $0x30, %r10
 ;;       cmpq    %rsp, %r10
 ;;       ja      0x315
@@ -208,7 +208,7 @@
 ;;       testl   %edx, %edx
 ;;       je      0x317
 ;;  23d: movq    8(%rdi), %rsi
-;;       movq    0x20(%rsi), %r15
+;;       movq    0x18(%rsi), %r15
 ;;       movl    %edx, %eax
 ;;       leaq    (%r15, %rax), %rdi
 ;;       movl    0x10(%r15, %rax), %edx
@@ -228,7 +228,7 @@
 ;;       movl    %ecx, %r11d
 ;;       cmpq    %r11, %r9
 ;;       ja      0x31d
-;;  28f: movq    0x28(%rsi), %r14
+;;  28f: movq    0x20(%rsi), %r14
 ;;       xorq    %r13, %r13
 ;;       leaq    0x18(%rdi, %rbx, 8), %rsi
 ;;       cmpq    %r12, %r10

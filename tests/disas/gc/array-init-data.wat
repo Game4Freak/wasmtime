@@ -15,15 +15,15 @@
 )
 ;; function u0:0(i64 vmctx, i64, i32, i32, i32, i32) tail {
 ;;     region0 = 123 ""
-;;     region1 = 160 ""
-;;     region2 = 196 ""
-;;     region3 = 206 ""
+;;     region1 = 25 ""
+;;     region2 = 160 ""
+;;     region3 = 196 ""
 ;;     region4 = 108 ""
 ;;     region5 = 90 ""
 ;;     region6 = 136 ""
 ;;     gv0 = vmctx
 ;;     gv1 = load.i64 notrap aligned readonly can_move region0 gv0+8
-;;     gv2 = load.i64 notrap aligned region1 gv1+24
+;;     gv2 = load.i64 notrap aligned region1 gv1+16
 ;;     sig0 = (i64 vmctx, i64, i64, i64) tail
 ;;     fn0 = colocated u805306368:1 sig0
 ;;     stack_limit = gv2
@@ -31,7 +31,7 @@
 ;;                                 block0(v0: i64, v1: i64, v2: i32, v3: i32, v4: i32, v5: i32):
 ;; @002a                               trapz v2, user16
 ;; @002a                               v7 = load.i64 notrap aligned readonly can_move region0 v0+8
-;; @002a                               v8 = load.i64 notrap aligned readonly can_move region2 v7+32
+;; @002a                               v8 = load.i64 notrap aligned readonly can_move region2 v7+24
 ;; @002a                               v6 = uextend.i64 v2
 ;; @002a                               v9 = iadd v8, v6
 ;; @002a                               v10 = iconst.i64 16
@@ -50,7 +50,7 @@
 ;; @002a                               v39 = icmp ugt v38, v33
 ;; @002a                               trapnz v39, heap_oob
 ;; @002a                               v40 = load.i64 notrap aligned region6 v0+48
-;; @002a                               v57 = load.i64 notrap aligned region3 v7+40
+;; @002a                               v57 = load.i64 notrap aligned region3 v7+32
 ;;                                     v61 = iconst.i64 0
 ;; @002a                               v24 = iconst.i64 20
 ;; @002a                               v25 = iadd v9, v24  ; v24 = 20

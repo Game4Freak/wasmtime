@@ -128,16 +128,16 @@ implementations within Wasmtime.
 |  Proposal                 | Emoji | Phase 4 | Tests | Finished | Fuzzed | API | C API  |
 |---------------------------|-------|---------|-------|----------|--------|-----|--------|
 | async                     | 🔀    | ✅      | ✅    | ✅       | ✅     | ✅  | 🚧[^c1]|
+| map                       | 🗺️     | ✅      | ✅    | ✅       | ✅     | ✅  | ✅     |
 
 **Off-by-default proposals**
 
 |  Proposal                 | Emoji | Phase 4 | Tests | Finished | Fuzzed | API | C API  |
 |---------------------------|-------|---------|-------|----------|--------|-----|--------|
-| map                       | 🗺️     | ✅      | ✅    | ✅       | ✅     | ✅  | ✅     |
 | implements                | 🏷️     | ✅      | ✅    | ✅       | ❌     | ✅  | ✅     |
 | more async options [^c2]  | 🚝    | ❌      | ✅    | ❌       | ❌     | ✅  | ✅     |
 | stackful async [^c2]      | 🚟    | ❌      | ✅    | ❌       | ❌     | ✅  | ✅     |
-| threading                 | 🧵    | ❌      | ✅    | ❌       | ❌     | ✅  | ❌     |
+| threading                 | 🧵    | ❌      | ✅    | ✅       | ❌     | ✅  | ✅     |
 | fixed-length-lists        | 🔧    | ❌      | ✅    | 🚧       | ❌     | ✅  | ❌     |
 | memory64                  | 🐘    | ❌      | 🚧    | 🚧       | ❌     | 🚧  | ❌     |
 | error-context [^c2]       | 📝    | ❌      | ❌    | ❌       | ❌     | 🚧  | ❌     |

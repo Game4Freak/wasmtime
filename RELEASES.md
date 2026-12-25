@@ -1,6 +1,6 @@
-## 51.0.2
+## 52.0.1
 
-Released 2026-12-17.
+Released 2026-12-22
 
 ### Fixed
 
@@ -18,273 +18,114 @@ Released 2026-12-17.
 
 --------------------------------------------------------------------------------
 
-## 51.0.1
+## 52.0.0
 
-Released 2026-12-04.
-
-### Fixed
-
-* Component self-instantiation with resources may lead to runtime panics
-  [GHSA-6gh3-x826-qmwh](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-6gh3-x826-qmwh)
-
-* Cranelift: various jump offsets could overflow at extreme ends of ranges
-  [GHSA-wpp4-fx5c-2pjv](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-wpp4-fx5c-2pjv)
-
-* Cranelift spillslot offsets wrap for very large function frames
-  [GHSA-grwg-pjfq-cww7](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-grwg-pjfq-cww7)
-
-* Invalid roots returned from struct/array downcasts on
-  `OwnedRooted`/`ManuallyRooted`
-  [GHSA-5465-gf7f-ghgp](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-5465-gf7f-ghgp)
-
-* Stale exit FP in resource.drop lets guest segfault host via call hooks
-  [GHSA-ww46-ggg6-p7m4](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-ww46-ggg6-p7m4)
-
-* Memory corruption when a non-exported module from a component is instantiated
-  [GHSA-m52w-cccm-qw7c](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-m52w-cccm-qw7c)
-
-* Fuel amplification: Cranelift LICM can cause execution time superlinear in
-  fuel use
-  [GHSA-pv4f-cfmc-gph7](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-pv4f-cfmc-gph7)
-
-* Dangling TLS store pointer when unknown async import stub drops a resource
-  [GHSA-52vg-7v39-w5jm](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-52vg-7v39-w5jm)
-
-* wasi-http p2: body writes past Content-Length fail but are still sent
-  [GHSA-w2v8-7333-jx5p](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-w2v8-7333-jx5p)
-
-* Guest can panic host after a host resource destructor swallows a trap
-  [GHSA-68w3-gjjh-vrrc](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-68w3-gjjh-vrrc)
-
-* wasmtime-wasi-http: Guest setting many header names can result in host panic
-  in hyper
-  [GHSA-gwgc-gc57-mv5f](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-gwgc-gc57-mv5f)
-
-* Lists of zero-sized types consume no hostcall fuel; guest can stall host
-  [GHSA-fc7q-w4mv-833p](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-fc7q-w4mv-833p)
-
-* Wasm bulk memory operations (`memory.copy`, `memory.fill`) lack Spectre guards
-  [GHSA-2w65-gj86-pqc2](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-2w65-gj86-pqc2)
-
-* wasi-http p3: guest can overflow host stack via nested BodyWithPrefix
-  [GHSA-jhrw-5vg6-wjrr](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-jhrw-5vg6-wjrr)
-
-* Call hook error in table.grow: null in non-nullable table segfaults host
-  [GHSA-3w86-2w25-m799](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-3w86-2w25-m799)
-
-* wasi-http p3: guest body shorter than content-length can end without error
-  [GHSA-hp5q-cm98-8mcj](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-hp5q-cm98-8mcj)
-
-* Stale stack limit on cross-thread re-entry allows guest to overflow stack
-  [GHSA-6f38-8qp3-g7gf](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-6f38-8qp3-g7gf)
-
---------------------------------------------------------------------------------
-
-## 51.0.0
-
-Released 2026-11-20.
+Released 2026-12-20.
 
 ### Added
 
-* Cranelift has initial support for 128-bit atomics on AArch64.
-  [#14475](https://github.com/bytecodealliance/wasmtime/pull/14475)
+* Guest debugging now has support for memory watchpoints.
+  [#14775](https://github.com/bytecodealliance/wasmtime/pull/14775)
 
-* Cranelift has initial support for 128-bit atomics on s390x.
-  [#14771](https://github.com/bytecodealliance/wasmtime/pull/14771)
-  [#14809](https://github.com/bytecodealliance/wasmtime/pull/14809)
+* Initial work to implement record/replay for Wasmtime has started to land.
+  While not complete yet a good amount of infrastructure is landing.
+  [#15183](https://github.com/bytecodealliance/wasmtime/pull/15183)
+  [#15187](https://github.com/bytecodealliance/wasmtime/pull/15187)
+  [#15412](https://github.com/bytecodealliance/wasmtime/pull/15412)
 
-* Cranelift now has an `interrupt_poll` instruction suitable for generating a
-  native signal with an architectural load which the embedder has necessary
-  metadata to redirect execution if necessary.
-  [#14579](https://github.com/bytecodealliance/wasmtime/pull/14579)
+* Wasmtime's compilation of component-to-component adapters with `borrow<T>`
+  resources has been optimized.
+  [#15208](https://github.com/bytecodealliance/wasmtime/pull/15208)
+  [#15217](https://github.com/bytecodealliance/wasmtime/pull/15217)
+  [#15224](https://github.com/bytecodealliance/wasmtime/pull/15224)
+  [#15241](https://github.com/bytecodealliance/wasmtime/pull/15241)
 
-* Wasmtime now has the ability to precompute symbol tables with the
-  `GuestProfiler` to greatly improve the cost of capturing profiles across many
-  stores of the same module's intances.
-  [#14753](https://github.com/bytecodealliance/wasmtime/pull/14753)
+* The `http::Extensions` type is now exposed on wasip3 `Request` and `Response`
+  types.
+  [#15225](https://github.com/bytecodealliance/wasmtime/pull/15225)
 
-* Wasmtime now supports filling in unknown imports with functions that return
-  default values.
-  [#14746](https://github.com/bytecodealliance/wasmtime/pull/14746)
+* The `wasmtime-wasi-io` crate now supports a `Pollable::type_name` API for
+  assistance when debugging.
+  [#15286](https://github.com/bytecodealliance/wasmtime/pull/15286)
 
-* The `WorkerState` trait in `wasmtime-wais-http` now has a `poll` method which
-  can be overridden to hook into polling of guest-based futures.
-  [#14847](https://github.com/bytecodealliance/wasmtime/pull/14847)
+* Wasmtime now has an `Unrooted<T>` type for working with GC references on a
+  read-only `Store`.
+  [#15191](https://github.com/bytecodealliance/wasmtime/pull/15191)
 
-* The WIT `map` type can now be used from the C API.
-  [#14840](https://github.com/bytecodealliance/wasmtime/pull/14840)
+* Wasmtime now supports the component model and WIT `map<K, V>` type by default.
+  [#14801](https://github.com/bytecodealliance/wasmtime/pull/14801)
 
-* The host Rust type used for a WIT `map` type's bindings can now be customized
-  in `bindgen!`.
-  [#14927](https://github.com/bytecodealliance/wasmtime/pull/14927)
+* Cranelift now has an option to place constant pools in data sections instead
+  of next to functions.
+  [#15344](https://github.com/bytecodealliance/wasmtime/pull/15344)
 
-* A new `Global::get_numeric` function allows getting the value of a `Global`
-  with a `StoreContext`, but only for numeric values.
-  [#14979](https://github.com/bytecodealliance/wasmtime/pull/14979)
+* Wasmtime has initial support for `async` and fibers on PowerPC (ELFv2).
+  [#15465](https://github.com/bytecodealliance/wasmtime/pull/15465)
 
-* The `wasmtime serve` subcommand now has a `--post-return-timeout` option.
-  [#14880](https://github.com/bytecodealliance/wasmtime/pull/14880)
+* Cranelift now allows tail calls with matching signatures in non-`tail` calling
+  conventions.
+  [#15470](https://github.com/bytecodealliance/wasmtime/pull/15470)
 
-* Cranelift now has a `volatile` memory flag.
-  [#14999](https://github.com/bytecodealliance/wasmtime/pull/14999)
-
-* Wasmtime and the CLI now support configuring buffer sizes in WASI to be used
-  instead of having these values hardcoded.
-  [#15095](https://github.com/bytecodealliance/wasmtime/pull/15095)
+* The `wasmtime-wasi-http` crate now has a
+  `default_send_request_with_tls_config` function to configure TLS parameters
+  per-embedding.
+  [#15524](https://github.com/bytecodealliance/wasmtime/pull/15524)
 
 ### Changed
 
-* Compile-time for may host-defined functions should be improved by a good
-  amount.
-  [#14517](https://github.com/bytecodealliance/wasmtime/pull/14517)
+* Cranelift now groups basic blocks belonging to the same loop during lowering
+  to assist with live range splits.
+  [#15161](https://github.com/bytecodealliance/wasmtime/pull/15161)
 
-* The performance of returning values from a host function that will never call
-  `realloc` in the guest has been significantly improved.
-  [#14468](https://github.com/bytecodealliance/wasmtime/pull/14468)
+* Breakpoints are now managed through an adjusted API to assist with upcoming
+  work related to record/replay of wasm.
+  [#15185](https://github.com/bytecodealliance/wasmtime/pull/15185)
 
-* The `{Memory,Table}Type::new` APIs now return a `Result` instead of panicking
-  to represent fallible creation.
-  [#14591](https://github.com/bytecodealliance/wasmtime/pull/14591)
+* The Pulley compilation backend is no longer implicitly enabled on all
+  platforms and must be explicitly enabled on platforms that have a native
+  backend in Cranelift.
+  [#15226](https://github.com/bytecodealliance/wasmtime/pull/15226)
 
-* Buffering of outgoing wasip3 http requests is now configurable.
-  [#14613](https://github.com/bytecodealliance/wasmtime/pull/14613)
+* Wasmtime now requires Rust 1.98.0 to compile.
+  [#15252](https://github.com/bytecodealliance/wasmtime/pull/15252)
 
-* Cranelift now rejects too-large stack slot alignment.
-  [#14650](https://github.com/bytecodealliance/wasmtime/pull/14650)
+* Cranelift code generation on x64 for branching on the results whether an
+  arithmetic operation is nonzero has been improved.
+  [#15220](https://github.com/bytecodealliance/wasmtime/pull/15220)
 
-* Cranelift now rejects struct-args in the `tail` calling convention as this
-  was never actually supported.
-  [#14649](https://github.com/bytecodealliance/wasmtime/pull/14649)
+* Wasmtime's `Val` and `Ref` representations of core wasm values now uses
+  `MaybeRooted<T>` for GC references.
+  [#15228](https://github.com/bytecodealliance/wasmtime/pull/15228)
 
-* The behavior of removing directories with a trailing slash has been fixed.
-  [#14662](https://github.com/bytecodealliance/wasmtime/pull/14662)
-  [#14663](https://github.com/bytecodealliance/wasmtime/pull/14663)
+* Wasmtime no longer promises `*.cwasm` compatibility across patch releases.
+  [#15390](https://github.com/bytecodealliance/wasmtime/pull/15390)
 
-* The shared global code register is now omitted in no-singals-based-traps
-  builds of Wasmtime.
-  [#14690](https://github.com/bytecodealliance/wasmtime/pull/14690)
+* The `Linker::resource_concurrent` API has been removed.
+  [#15399](https://github.com/bytecodealliance/wasmtime/pull/15399)
 
-* The `Direct{Source,Destination}::remaining` APIs now return a `Result`.
-  [#14740](https://github.com/bytecodealliance/wasmtime/pull/14740)
+* Wasmtime's stack limit check for `signals-based-traps=n` mode has improved.
+  [#15392](https://github.com/bytecodealliance/wasmtime/pull/15392)
 
-* Cranelift's lowering for `{usub,sadd,ssub}_overflow` combined with a branch
-  has been optimized.
-  [#14717](https://github.com/bytecodealliance/wasmtime/pull/14717)
+* Support for wasi-nn is deprecated and will be removed in the next release.
+  [#15448](https://github.com/bytecodealliance/wasmtime/pull/15448)
 
-* Cranelift's lowering of the `shuffle` instruction is now more optimal when it
-  can use `pshufb` with just a single operand.
-  [#14849](https://github.com/bytecodealliance/wasmtime/pull/14849)
-
-* Wasmtime's `LinearMemory` trait has been adjusted to be usable with more
-  embedding options.
-  [#14885](https://github.com/bytecodealliance/wasmtime/pull/14885)
-
-* The `wasmtime serve` will now use graceful shutdown when receiving a SIGTERM
-  signal on Unix.
-  [#14904](https://github.com/bytecodealliance/wasmtime/pull/14904)
-
-* Enabling the WebAssembly simd or relaxed-simd features on riscv64 now requires
-  the `has_v` extension to be enabled, and otherwise an error is returned.
-  [#14897](https://github.com/bytecodealliance/wasmtime/pull/14897)
-
-* The number of active fibers within a store is now limited by default.
-  [#14971](https://github.com/bytecodealliance/wasmtime/pull/14971)
-
-* Usage of signal handlers is now automatically disabled on targets where
-  Wasmtime does not have an implementation of pulling out context information.
-  [#14990](https://github.com/bytecodealliance/wasmtime/pull/14990)
-
-* The `ref.func` instruction's implementation is now more optimal.
-  [#14683](https://github.com/bytecodealliance/wasmtime/pull/14683)
-
-* Wasmtime will no longer provide precompiled "min" artifacts for all platforms
-  in CI, just a subset.
-  [#15127](https://github.com/bytecodealliance/wasmtime/pull/15127)
+* The out-of-gas block, used when fuel is enabled, is now marked as `cold` which
+  helps improve register allocation and performance of fuel.
+  [#15537](https://github.com/bytecodealliance/wasmtime/pull/15537)
 
 ### Fixed
 
-* Unbounded host memory growth via empty writes to `AsyncWriteStream` in
-  `wasmtime-wasi` has been fixed.
-  [GHSA-5m8g-xhq4-4h93](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-5m8g-xhq4-4h93)
+* Trapping active element segments are now evaluated before tables are written
+  to ensure that table initialization atomically succeeds or fails.
+  [#15130](https://github.com/bytecodealliance/wasmtime/pull/15130)
 
-* Stale GC heap base pointer in compiled code lets a Wasm guest abort the host
-  process has been fixed.
-  [GHSA-43j2-gcp4-m22g](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-43j2-gcp4-m22g)
+* Components now retain breakpoints when single-stepping ends with guest
+  debugging.
+  [#15182](https://github.com/bytecodealliance/wasmtime/pull/15182)
 
-* Panic when a component cancels a stream or future copy on the wrong end has
-  been fixed.
-  [GHSA-xrvr-8678-5wp8](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-xrvr-8678-5wp8)
-
-* Panic in `Caller::get_module_export` when a host function isn't called from
-  WebAssembly has been fixed.
-  [GHSA-hj27-mpw9-ff4c](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-hj27-mpw9-ff4c)
-
-* Process abort when a GC heap's reservation isn't a multiple of the page size
-  has been fixed.
-  [GHSA-wvgq-g5hf-6gm6](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-wvgq-g5hf-6gm6)
-
-* Fixed abort in Wasmtime builds without the `gc` cargo feature.
-  [GHSA-rc4p-x33f-vpr2](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-rc4p-x33f-vpr2)
-
-* Fixed abort in Wasmtime builds without the `threads` cargo feature.
-  [GHSA-2674-w29h-wqvj](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-2674-w29h-wqvj)
-
-* Empty Body Writes can result in unbound heap usage with HTTP/2 has been fixed.
-  [GHSA-f8mm-ggr3-89wh](https://github.com/bytecodealliance/wasmtime/security/advisories/GHSA-f8mm-ggr3-89wh)
-
-* Zero-length writes in WASIp2 no longer trap.
-  [#14533](https://github.com/bytecodealliance/wasmtime/pull/14533)
-
-* Cache maintenance on AArch64 platforms has been improved.
-  [#14454](https://github.com/bytecodealliance/wasmtime/pull/14454)
-
-* Component-to-component calls now more strictly handle reentrance and
-  `may_leave` conditions according to the spec.
-  [#14542](https://github.com/bytecodealliance/wasmtime/pull/14542)
-  [#14574](https://github.com/bytecodealliance/wasmtime/pull/14574)
-  [#14670](https://github.com/bytecodealliance/wasmtime/pull/14670)
-
-* Components no longer interpret an embedder-returned `ThrownException` error as
-  a raised exception within the component itself.
-  [#14549](https://github.com/bytecodealliance/wasmtime/pull/14549)
-  [#14688](https://github.com/bytecodealliance/wasmtime/pull/14688)
-  [#14689](https://github.com/bytecodealliance/wasmtime/pull/14689)
-
-* More checks are in place to insulate embedders against incorrect management of
-  futures/streams to avoid possibly invalid states a guest may see.
-  [#14552](https://github.com/bytecodealliance/wasmtime/pull/14552)
-
-* Component model guests now correctly trap if `borrow<T>` values are still live
-  when an `async` function returns.
-  [#14580](https://github.com/bytecodealliance/wasmtime/pull/14580)
-
-* Fixed a resource leak with the WASIp2 `outgoing-handler.handle` function.
-  [#14603](https://github.com/bytecodealliance/wasmtime/pull/14603)
-
-* The youngest frame in a stack overflow is now handled better on s390x and
-  Pulley.
-  [#14687](https://github.com/bytecodealliance/wasmtime/pull/14687)
-
-* This release contains a large number of tweaks, adjustments, and primarily
-  fixes for component-model-async behavior. Most of this falls in the category
-  of ensuring that Wasmtime's behavior matches the spec's behavior, but this
-  also includes fixes to host-specific interactions, such as the consequence of
-  cancelling/dropping futures, to make Wasmtime more robust in these situations.
-
-* Similarly this release contains a large number of similar tweaks, adjustments,
-  and fixes for HTTP-related behavior in `wasmtime-wasi-http` and `wasmtime
-  serve`.
-
-* Debugging guests with gdbstub now correctly forwards interrupt requests to the
-  debuggee.
-  [#14776](https://github.com/bytecodealliance/wasmtime/pull/14776)
-
-* Handling of component type ascription on exports has been fixed.
-  [#14865](https://github.com/bytecodealliance/wasmtime/pull/14865)
-
-* Wasmtime's usage of the `PAGEMAP_SCAN` ioctl has been fixed on newer versions
-  of Linux kernels.
-  [#15134](https://github.com/bytecodealliance/wasmtime/pull/15134)
+* Subtype checking now uses an improved hashing algorithm which avoids pitfalls
+  of the previous implementation commonly having hash collisions.
+  [#15255](https://github.com/bytecodealliance/wasmtime/pull/15255)
 
 --------------------------------------------------------------------------------
 
@@ -292,6 +133,7 @@ Release notes for previous releases of Wasmtime can be found on the respective
 release branches of the Wasmtime repository.
 
 <!-- ARCHIVE_START -->
+* [51.0.x](https://github.com/bytecodealliance/wasmtime/blob/release-51.0.0/RELEASES.md)
 * [50.0.x](https://github.com/bytecodealliance/wasmtime/blob/release-50.0.0/RELEASES.md)
 * [49.0.x](https://github.com/bytecodealliance/wasmtime/blob/release-49.0.0/RELEASES.md)
 * [48.0.x](https://github.com/bytecodealliance/wasmtime/blob/release-48.0.0/RELEASES.md)

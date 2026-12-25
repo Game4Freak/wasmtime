@@ -9,8 +9,8 @@ use crate::host::{
 #[cfg(feature = "threads")]
 use std::sync::atomic::{AtomicU8, Ordering};
 use wasmtime::{
-    Engine, ExnRef, ExnRefPre, ExnType, FrameHandle, Func, FuncType, Global, Instance, Module,
-    OwnedRooted, Result, Table, Tag, TagType, Val, ValType,
+    AsContext, Engine, ExnRef, ExnRefPre, ExnType, FrameHandle, Func, FuncType, Global, Instance,
+    Module, OwnedRooted, Result, Table, Tag, TagType, Val, ValType,
 };
 
 #[cfg(feature = "threads")]
@@ -126,6 +126,14 @@ pub(crate) trait OpaqueDebugger {
         data: u64,
     ) -> Result<Option<()>>;
 
+    async fn memory_watch(
+        &mut self,
+        memory: Memory,
+        addr: u64,
+        len: u64,
+        watch: bool,
+    ) -> Result<()>;
+
     async fn global_get(&mut self, global: Global) -> Result<WasmValue>;
     async fn global_set(&mut self, global: Global, val: WasmValue) -> Result<()>;
 
@@ -167,21 +175,15 @@ impl<T: Send + 'static> OpaqueDebugger for crate::Debuggee<T> {
     }
 
     async fn single_step(&mut self) -> Result<crate::DebugRunResult> {
-        self.with_store(|store| store.edit_breakpoints().unwrap().single_step(true).unwrap())
-            .await?;
+        self.with_store(|store| store.edit_breakpoints(|edit| edit.single_step(true)))
+            .await??;
 
         self.run().await
     }
 
     async fn continue_(&mut self) -> Result<crate::DebugRunResult> {
-        self.with_store(|store| {
-            store
-                .edit_breakpoints()
-                .unwrap()
-                .single_step(false)
-                .unwrap()
-        })
-        .await?;
+        self.with_store(|store| store.edit_breakpoints(|edit| edit.single_step(false)))
+            .await??;
 
         self.run().await
     }
@@ -498,6 +500,44 @@ impl<T: Send + 'static> OpaqueDebugger for crate::Debuggee<T> {
         .await
     }
 
+    async fn memory_watch(
+        &mut self,
+        memory: Memory,
+        addr: u64,
+        len: u64,
+        watch: bool,
+    ) -> Result<()> {
+        let memory = match memory {
+            Memory::Unshared(memory) => memory,
+            // Shared memories have no shadow and cannot be watched.
+            #[cfg(feature = "threads")]
+            Memory::Shared(_) => return Err(wit::Error::UnsupportedType.into()),
+        };
+        self.with_store(move |store| -> Result<()> {
+            let size = u64::try_from(memory.data_size(&store)).unwrap();
+            let end = addr
+                .checked_add(len)
+                .filter(|&end| end <= size)
+                .ok_or(wit::Error::OutOfBounds)?;
+            if store.as_context().breakpoints().is_none() {
+                return Err(wit::Error::UnsupportedType.into());
+            }
+            // The edit's own error, if any, is reported as
+            // out-of-bounds; any error from applying it is returned
+            // as-is.
+            store
+                .edit_breakpoints(|breakpoints| {
+                    Ok(if watch {
+                        breakpoints.watch(memory, addr..end)
+                    } else {
+                        breakpoints.unwatch(memory, addr..end)
+                    })
+                })?
+                .map_err(|_| wit::Error::OutOfBounds.into())
+        })
+        .await?
+    }
+
     async fn global_get(&mut self, global: Global) -> Result<WasmValue> {
         self.with_store(move |mut store| {
             let val = global.get(&mut store);
@@ -590,10 +630,14 @@ impl<T: Send + 'static> OpaqueDebugger for crate::Debuggee<T> {
 
     async fn exnref_get_fields(&mut self, exn: OwnedRooted<ExnRef>) -> Result<Vec<WasmValue>> {
         self.with_store(move |mut store| {
-            let fields = exn
+            let mut fields = exn
                 .fields(&mut store)
                 .expect("reference must be rooted")
                 .collect::<Vec<Val>>();
+            // The fields are unrooted, and converting each one below roots
+            // it, which would invalidate the rest, so root them all at once
+            // first.
+            Val::ensure_all_rooted(&mut store, &mut fields)?;
             fields
                 .into_iter()
                 .map(|v| WasmValue::new(&mut store, v))
@@ -687,24 +731,26 @@ impl<T: Send + 'static> OpaqueDebugger for crate::Debuggee<T> {
 
     async fn module_add_breakpoint(&mut self, module: Module, pc: u32) -> Result<()> {
         self.with_store(move |store| -> Result<()> {
+            // The edit's own error, if any, is reported as an invalid
+            // PC; any error from applying it is returned as-is.
             store
-                .edit_breakpoints()
-                .expect("guest debugging is enabled")
-                .add_breakpoint(&module, wasmtime::ModulePC::new(pc))
-                .map_err(|_| wit::Error::InvalidPc)?;
-            Ok(())
+                .edit_breakpoints(|edit| {
+                    Ok(edit.add_breakpoint(&module, wasmtime::ModulePC::new(pc)))
+                })?
+                .map_err(|_| wit::Error::InvalidPc.into())
         })
         .await?
     }
 
     async fn module_remove_breakpoint(&mut self, module: Module, pc: u32) -> Result<()> {
         self.with_store(move |store| -> Result<()> {
+            // The edit's own error, if any, is reported as an invalid
+            // PC; any error from applying it is returned as-is.
             store
-                .edit_breakpoints()
-                .expect("guest debugging is enabled")
-                .remove_breakpoint(&module, wasmtime::ModulePC::new(pc))
-                .map_err(|_| wit::Error::InvalidPc)?;
-            Ok(())
+                .edit_breakpoints(|edit| {
+                    Ok(edit.remove_breakpoint(&module, wasmtime::ModulePC::new(pc)))
+                })?
+                .map_err(|_| wit::Error::InvalidPc.into())
         })
         .await?
     }

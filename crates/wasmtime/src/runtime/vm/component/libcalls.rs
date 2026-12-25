@@ -15,7 +15,7 @@ use core::ptr::NonNull;
 use core::slice;
 use wasmtime_environ::component::*;
 
-const UTF16_TAG: usize = 1 << 31;
+const UTF16_TAG: usize = Transcode::UTF16_TO_COMPACT_PROBABLY_UTF16_TAG as usize;
 
 macro_rules! signature {
     (@ty size) => (usize);
@@ -671,8 +671,8 @@ fn resource_transfer_borrow(
 fn resource_transfer_borrow_to_owner(
     store: &mut dyn VMStore,
     instance: Instance,
-    src_idx: u32,
     src_table: u32,
+    src_idx: u32,
 ) -> Result<u32> {
     let src_table = TypeResourceTableIndex::from_u32(src_table);
     instance.resource_transfer_borrow_to_owner(store, src_idx, src_table)
@@ -1250,7 +1250,7 @@ fn error_context_new(
     debug_msg_len: u32,
 ) -> Result<u32> {
     instance.error_context_new(
-        store.store_opaque_mut(),
+        &mut **store,
         TypeComponentLocalErrorContextTableIndex::from_u32(ty),
         OptionsIndex::from_u32(options),
         debug_msg_address,

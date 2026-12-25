@@ -17,20 +17,20 @@
 )
 ;; function u0:0(i64 vmctx, i64, i32, i32, i32, i32) tail {
 ;;     region0 = 123 ""
-;;     region1 = 160 ""
-;;     region2 = 196 ""
-;;     region3 = 206 ""
+;;     region1 = 25 ""
+;;     region2 = 160 ""
+;;     region3 = 196 ""
 ;;     region4 = 108 ""
 ;;     region5 = 5 ""
 ;;     gv0 = vmctx
 ;;     gv1 = load.i64 notrap aligned readonly can_move region0 gv0+8
-;;     gv2 = load.i64 notrap aligned region1 gv1+24
+;;     gv2 = load.i64 notrap aligned region1 gv1+16
 ;;     stack_limit = gv2
 ;;
 ;;                                 block0(v0: i64, v1: i64, v2: i32, v3: i32, v4: i32, v5: i32):
 ;; @002a                               trapz v2, user16
 ;; @002a                               v8 = load.i64 notrap aligned readonly can_move region0 v0+8
-;; @002a                               v9 = load.i64 notrap aligned readonly can_move region2 v8+32
+;; @002a                               v9 = load.i64 notrap aligned readonly can_move region2 v8+24
 ;; @002a                               v7 = uextend.i64 v2
 ;; @002a                               v10 = iadd v9, v7
 ;; @002a                               v11 = iconst.i64 16
@@ -52,7 +52,7 @@
 ;; @002a                               v40 = uextend.i64 v39
 ;; @002a                               v46 = icmp ugt v45, v40
 ;; @002a                               trapnz v46, user17
-;; @002a                               v71 = load.i64 notrap aligned region3 v8+40
+;; @002a                               v71 = load.i64 notrap aligned region3 v8+32
 ;;                                     v86 = iconst.i64 0
 ;; @002a                               v25 = iconst.i64 20
 ;; @002a                               v26 = iadd v10, v25  ; v25 = 20
@@ -74,12 +74,12 @@
 ;; @002a                               v80 = uadd_overflow_trap v58, v98, user2
 ;; @002a                               v81 = icmp ugt v80, v72
 ;; @002a                               trapnz v81, user2
-;; @002a                               v82 = load.i8x16 notrap aligned little region5 v58
-;; @002a                               v83 = load.i64 notrap aligned little region5 v58+16
-;; @002a                               v84 = load.i32 notrap aligned little region5 v58+24
-;; @002a                               store notrap aligned little region5 v82, v32
-;; @002a                               store notrap aligned little region5 v83, v32+16
-;; @002a                               store notrap aligned little region5 v84, v32+24
+;; @002a                               v82 = load.i8x16 notrap little region5 v58
+;; @002a                               v83 = load.i64 notrap little region5 v58+16
+;; @002a                               v84 = load.i32 notrap little region5 v58+24
+;; @002a                               store notrap little region5 v82, v32
+;; @002a                               store notrap little region5 v83, v32+16
+;; @002a                               store notrap little region5 v84, v32+24
 ;; @002e                               jump block1
 ;;
 ;;                                 block1:

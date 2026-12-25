@@ -12,23 +12,23 @@
 ;; function u0:0(i64 vmctx, i64, i32) -> i32 tail {
 ;;     ss0 = explicit_slot 4, align = 4
 ;;     region0 = 123 ""
-;;     region1 = 160 ""
+;;     region1 = 25 ""
 ;;     region2 = 65 ""
 ;;     region3 = 210 ""
 ;;     region4 = 115 ""
 ;;     region5 = 130 ""
 ;;     region6 = 134 ""
-;;     region7 = 196 ""
+;;     region7 = 160 ""
 ;;     region8 = 77 ""
 ;;     region9 = 87 ""
 ;;     region10 = 175 ""
 ;;     region11 = 108 ""
-;;     region12 = 206 ""
+;;     region12 = 196 ""
 ;;     region13 = 5 ""
 ;;     region14 = 135 ""
 ;;     gv0 = vmctx
 ;;     gv1 = load.i64 notrap aligned readonly can_move region0 gv0+8
-;;     gv2 = load.i64 notrap aligned region1 gv1+24
+;;     gv2 = load.i64 notrap aligned region1 gv1+16
 ;;     sig0 = (i64 vmctx, i32, i32, i32, i32) -> i32 tail
 ;;     sig1 = (i64 vmctx, i64) -> i64 tail
 ;;     fn0 = colocated u805306368:23 sig0
@@ -67,15 +67,15 @@
 ;;                                     v123 = band v119, v122  ; v122 = -16
 ;;                                     v125 = iadd.i32 v12, v123
 ;; @001f                               store notrap aligned region3 v125, v11
-;;                                     v142 = iconst.i32 -1476395002
-;;                                     v143 = load.i64 notrap aligned readonly can_move region0 v0+8
-;;                                     v144 = load.i64 notrap aligned readonly can_move region7 v143+32
+;; @001f                               v142 = iconst.i32 -1476395002
+;; @001f                               v143 = load.i64 notrap aligned readonly can_move region0 v0+8
+;; @001f                               v144 = load.i64 notrap aligned readonly can_move region7 v143+24
 ;; @001f                               v36 = iadd v144, v19
 ;; @001f                               store user2 region8 v142, v36  ; v142 = -1476395002
-;;                                     v145 = load.i64 notrap aligned readonly can_move region5 v0+40
-;;                                     v146 = load.i32 notrap aligned readonly can_move region6 v145
+;; @001f                               v145 = load.i64 notrap aligned readonly can_move region5 v0+40
+;; @001f                               v146 = load.i32 notrap aligned readonly can_move region6 v145
 ;; @001f                               store user2 region9 v146, v36+4
-;;                                     v147 = band.i64 v17, v16  ; v16 = -16
+;; @001f                               v147 = band.i64 v17, v16  ; v16 = -16
 ;; @001f                               istore32 user2 region10 v147, v36+8
 ;; @001f                               jump block4(v12, v36)
 ;;
@@ -86,7 +86,7 @@
 ;; @001f                               v26 = iconst.i32 16
 ;; @001f                               v27 = call fn0(v0, v23, v25, v10, v26)  ; v23 = -1476395002, v26 = 16
 ;; @001f                               v28 = load.i64 notrap aligned readonly can_move region0 v0+8
-;; @001f                               v29 = load.i64 notrap aligned readonly can_move region7 v28+32
+;; @001f                               v29 = load.i64 notrap aligned readonly can_move region7 v28+24
 ;; @001f                               v30 = uextend.i64 v27
 ;; @001f                               v31 = iadd v29, v30
 ;; @001f                               jump block4(v27, v31)
@@ -98,8 +98,8 @@
 ;; @001f                               v43 = iadd v41, v42  ; v42 = 16
 ;; @001f                               store.i32 user2 region11 v2, v43
 ;; @001f                               trapz v40, user16
-;;                                     v148 = load.i64 notrap aligned readonly can_move region0 v0+8
-;;                                     v149 = load.i64 notrap aligned readonly can_move region7 v148+32
+;; @001f                               v148 = load.i64 notrap aligned readonly can_move region0 v0+8
+;; @001f                               v149 = load.i64 notrap aligned readonly can_move region7 v148+24
 ;; @001f                               v46 = uextend.i64 v40
 ;; @001f                               v49 = iadd v149, v46
 ;; @001f                               v51 = iadd v49, v42  ; v42 = 16
@@ -107,7 +107,7 @@
 ;; @001f                               v53 = uextend.i64 v52
 ;; @001f                               v59 = icmp.i64 ugt v4, v53
 ;; @001f                               trapnz v59, user17
-;; @001f                               v80 = load.i64 notrap aligned region12 v148+40
+;; @001f                               v80 = load.i64 notrap aligned region12 v148+32
 ;; @001f                               v44 = iconst.i64 0
 ;; @001f                               v64 = iconst.i64 20
 ;; @001f                               v65 = iadd v49, v64  ; v64 = 20
@@ -128,8 +128,8 @@
 ;;
 ;;                                 block5(v89: i64):
 ;; @001f                               store.i32 notrap aligned little region13 v85, v89
-;;                                     v152 = iconst.i64 4
-;;                                     v153 = iadd v89, v152  ; v152 = 4
+;; @001f                               v152 = iconst.i64 4
+;; @001f                               v153 = iadd v89, v152  ; v152 = 4
 ;; @001f                               v92 = icmp eq v153, v86
 ;; @001f                               brif v92, block6, block5(v153)
 ;;

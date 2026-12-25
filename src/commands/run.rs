@@ -388,6 +388,14 @@ impl RunCommand {
         let host = Host::default();
 
         let mut store = Store::new(&engine, host);
+
+        // The `run` subcommand of Wasmtime runs just a single component in its
+        // own process, so we're not worried about resource exhaustion here
+        // really. Increase the default maximum number of fibers to being
+        // limited by system resources instead of whatever `wasmtime`'s default
+        // is.
+        store.set_max_fibers(u32::MAX);
+
         self.populate_with_wasi(&mut linker, &mut store)?;
         self.run.configure_store(&mut store, |t| &mut t.limits)?;
 
@@ -420,6 +428,7 @@ impl RunCommand {
             .common
             .wasm
             .timeout
+            .map(|t| *t)
             .unwrap_or(std::time::Duration::MAX);
         let result = tokio::time::timeout(dur, async {
             let mut profiled_modules: Vec<(String, Module)> = Vec::new();
@@ -575,7 +584,7 @@ impl RunCommand {
                 store.set_epoch_deadline(1);
                 let engine = store.engine().clone();
                 thread::spawn(move || {
-                    thread::sleep(timeout);
+                    thread::sleep(*timeout);
                     engine.increment_epoch();
                 });
             }
@@ -716,22 +725,35 @@ impl RunCommand {
         let finish_epoch_handler =
             self.setup_epoch_handler(store, main_target, profiled_modules)?;
 
-        let result = match linker {
+        let result = self.run_main_target(store, linker, main_target).await;
+
+        finish_epoch_handler(store);
+
+        result
+    }
+
+    async fn run_main_target(
+        &self,
+        store: &mut Store<Host>,
+        linker: &mut CliLinker,
+        main_target: &RunTarget,
+    ) -> Result<CliInstance> {
+        match linker {
             CliLinker::Core(linker) => {
                 let module = main_target.unwrap_core();
                 let instance = linker
                     .instantiate_async(&mut *store, &module)
                     .await
-                    .with_context(|| {
-                        format!("failed to instantiate {:?}", self.module_and_args[0])
-                    })?;
+                    .with_context(|| format!("failed to instantiate {:?}", self.module_and_args[0]))
+                    .map_err(|e| self.handle_core_dump(&mut *store, e))?;
 
                 // If `_initialize` is present, meaning a reactor, then invoke
                 // the function.
                 if let Some(func) = instance.get_func(&mut *store, "_initialize") {
                     func.typed::<(), ()>(&store)?
                         .call_async(&mut *store, ())
-                        .await?;
+                        .await
+                        .map_err(|e| self.handle_core_dump(&mut *store, e))?;
                 }
 
                 // Look for the specific function provided or otherwise look for
@@ -766,10 +788,7 @@ impl RunCommand {
                     .map(CliInstance::Component)
                     .map_err(|e| self.handle_core_dump(&mut *store, e))
             }
-        };
-        finish_epoch_handler(store);
-
-        result
+        }
     }
 
     #[cfg(feature = "component-model")]
@@ -1115,14 +1134,15 @@ impl RunCommand {
             Some(path) => path,
             None => return err,
         };
-        if !err.is::<wasmtime::Trap>() {
+        let Some(core_dump) = err.downcast_ref::<wasmtime::WasmCoreDump>() else {
             return err;
-        }
+        };
         let source_name = self.module_and_args[0]
             .to_str()
             .unwrap_or_else(|| "unknown");
 
-        if let Err(coredump_err) = super::write_core_dump(store, &err, &source_name, coredump_path)
+        if let Err(coredump_err) =
+            super::write_core_dump(store, core_dump, &source_name, coredump_path)
         {
             eprintln!("warning: coredump failed to generate: {coredump_err}");
             err
@@ -1173,6 +1193,14 @@ impl RunCommand {
         }
 
         if self.run.common.wasi.nn == Some(true) {
+            eprintln!(
+                "\
+warning: Support for wasmtime-wasi-nn will soon be removed from this CLI and \
+maintained in a separate https://github.com/bytecodealliance/wasmtime-wasi-nn \
+repository and for more information see \
+https://github.com/bytecodealliance/wasmtime/issues/14937\
+"
+            );
             #[cfg(not(feature = "wasi-nn"))]
             {
                 bail!("Cannot enable wasi-nn when the binary is not compiled with this feature.");

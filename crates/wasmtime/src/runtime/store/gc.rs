@@ -270,12 +270,15 @@ impl StoreOpaque {
         // Ignore a failed collection because of activations on other threads.
         // This just means we might try growing when it isn't needed.
         let _: Result<(), vm::ActivationsOnOtherThread> = self.do_gc(asyncness).await?;
-        if let Some(n) = bytes_needed
-            && n > u64::try_from(self.gc_heap_capacity())?.saturating_sub(
-                self.gc_store.as_ref().map_or(0, |gc| {
-                    u64::try_from(gc.last_post_gc_allocated_bytes.unwrap_or(0)).unwrap()
-                }),
+        let (allocatable_bytes, last_gc_heap_usage) = self.gc_store.as_ref().map_or((0, 0), |gc| {
+            (
+                gc.gc_heap_allocatable_bytes(),
+                gc.last_post_gc_allocated_bytes.unwrap_or(0),
             )
+        });
+        if let Some(n) = bytes_needed
+            && n > u64::try_from(allocatable_bytes)?
+                .saturating_sub(u64::try_from(last_gc_heap_usage).unwrap())
         {
             if let Err(e) = self.grow_gc_heap(limiter, n, asyncness).await {
                 if e.is::<GcHeapGrowthFailed>() {
@@ -308,7 +311,7 @@ impl StoreOpaque {
         if self
             .gc_store
             .as_ref()
-            .map_or(false, |gc| gc.gc_heap.needs_gc_before_next_growth())
+            .map_or(false, |gc| gc.gc_heap.get().needs_gc_before_next_growth())
         {
             if let Err(vm::ActivationsOnOtherThread) = self.do_gc(asyncness).await? {
                 // We can't do the collection, so the heap can't be grown yet.
@@ -318,7 +321,7 @@ impl StoreOpaque {
                 !self
                     .gc_store
                     .as_ref()
-                    .map_or(false, |gc| gc.gc_heap.needs_gc_before_next_growth()),
+                    .map_or(false, |gc| gc.gc_heap.get().needs_gc_before_next_growth()),
                 "needs_gc_before_next_growth should return false after a GC"
             );
         }
@@ -397,7 +400,9 @@ impl StoreOpaque {
         impl<'a> TakenGcHeap<'a> {
             fn new(store: &'a mut StoreOpaque) -> TakenGcHeap<'a> {
                 TakenGcHeap {
-                    memory: ManuallyDrop::new(store.unwrap_gc_store_mut().gc_heap.take_memory()),
+                    memory: ManuallyDrop::new(
+                        store.unwrap_gc_store_mut().gc_heap.get_mut().take_memory(),
+                    ),
                     store,
                     delta_bytes_grown: 0,
                 }
@@ -412,10 +417,14 @@ impl StoreOpaque {
                 // taken when this was created so it should be safe to place
                 // back inside the GC heap.
                 unsafe {
-                    self.store.unwrap_gc_store_mut().gc_heap.replace_memory(
-                        ManuallyDrop::take(&mut self.memory),
-                        self.delta_bytes_grown,
-                    );
+                    self.store
+                        .unwrap_gc_store_mut()
+                        .gc_heap
+                        .get_mut()
+                        .replace_memory(
+                            ManuallyDrop::take(&mut self.memory),
+                            self.delta_bytes_grown,
+                        );
                 }
             }
         }
@@ -463,15 +472,15 @@ impl StoreOpaque {
 
                     let mut store = WithoutGcZealAllocCounter::new(self);
 
-                    let gc_heap_capacity = store
+                    let allocatable_bytes = store
                         .gc_store
                         .as_ref()
-                        .map_or(0, |gc_store| gc_store.gc_heap_capacity());
+                        .map_or(0, |gc_store| gc_store.gc_heap_allocatable_bytes());
                     let last_gc_heap_usage = store.gc_store.as_ref().map_or(0, |gc_store| {
                         gc_store.last_post_gc_allocated_bytes.unwrap_or(0)
                     });
 
-                    if should_collect_first(bytes_needed, gc_heap_capacity, last_gc_heap_usage) {
+                    if should_collect_first(bytes_needed, allocatable_bytes, last_gc_heap_usage) {
                         log::trace!(
                             "Collecting first, then retrying; growing GC heap if collecting didn't \
                              free up enough space, then retrying again"
@@ -527,7 +536,7 @@ impl StoreOpaque {
     ///
     /// GC barriers are not required by the caller of this function.
     pub(crate) fn set_pending_exception(&mut self, exnref: &VMGcRef) -> crate::Error {
-        debug_assert!(exnref.is_exnref(&*self.unwrap_gc_store_mut().gc_heap));
+        debug_assert!(exnref.is_exnref(&**self.unwrap_gc_store_mut().gc_heap.get()));
         let gc_store = self.gc_store.as_mut().unwrap();
         match gc_store.write_gc_ref(&mut self.gc_data.pending_exception, Some(exnref)) {
             Ok(()) => ThrownException.into(),
@@ -540,7 +549,7 @@ impl StoreOpaque {
     pub(crate) fn expose_pending_exception_to_wasm(&mut self) -> Option<NonZeroU32> {
         let exnref = self.gc_data.pending_exception.take()?;
         let gc_store = self.unwrap_gc_store_mut();
-        debug_assert!(exnref.is_exnref(&*gc_store.gc_heap));
+        debug_assert!(exnref.is_exnref(&**gc_store.gc_heap.get()));
         Some(gc_store.expose_gc_ref_to_wasm(exnref).unwrap())
     }
 
@@ -548,7 +557,7 @@ impl StoreOpaque {
     /// reference to the `Rooted` that's returned.
     fn take_pending_exception_rooted(&mut self) -> Option<Rooted<ExnRef>> {
         let vmexnref = self.gc_data.pending_exception.take()?;
-        debug_assert!(vmexnref.is_exnref(&*self.unwrap_gc_store().gc_heap));
+        debug_assert!(vmexnref.is_exnref(&**self.unwrap_gc_store().gc_heap.get()));
         let mut nogc = AutoAssertNoGc::new(self);
         Some(Rooted::new(&mut nogc, vmexnref))
     }
@@ -559,8 +568,8 @@ impl StoreOpaque {
         &mut self,
     ) -> Option<(InstanceId, DefinedTagIndex)> {
         let pending_exnref = self.gc_data.pending_exception.as_ref()?.unchecked_copy();
-        debug_assert!(pending_exnref.is_exnref(&*self.unwrap_gc_store_mut().gc_heap));
-        let mut store = AutoAssertNoGc::new(self);
+        debug_assert!(pending_exnref.is_exnref(&**self.unwrap_gc_store_mut().gc_heap.get()));
+        let store = AutoAssertNoGc::new(self);
 
         // Note that if the GC heap is corrupt this will return an error, and in
         // such as situation we return `None` here pretending that there's no
@@ -568,10 +577,7 @@ impl StoreOpaque {
         // later. This method is primarily called right now to determine if
         // there's a handler for an exception, and by returning `None` here this
         // turns into just any old embedder error.
-        let (instance, index) = pending_exnref
-            .into_exnref_unchecked()
-            .tag(&mut store)
-            .ok()?;
+        let (instance, index) = pending_exnref.into_exnref_unchecked().tag(&store).ok()?;
 
         // Validate the heap-derived indices: handler lookup only compares them
         // against live tags, so an unvalidated pair can match the wrong
@@ -774,13 +780,15 @@ impl StoreOpaque {
             "we should always get a valid frame pointer for Wasm frames"
         );
 
-        let (store_code, offset) = modules
-            .store_code_by_pc(pc)
-            .expect("should have store code for Wasm frame");
+        // Note that this frame may be running out of the engine's copy of
+        // code, rather than the store's, if it's a store-invariant function
+        // such as a trampoline; see `code_memory_by_pc`.
+        let (code, offset) = modules
+            .code_memory_by_pc(pc)
+            .expect("should have code for Wasm frame");
         let offset = u32::try_from(offset).unwrap();
 
-        let stack_map =
-            wasmtime_environ::StackMap::lookup(offset, store_code.code_memory().stack_map_data());
+        let stack_map = wasmtime_environ::StackMap::lookup(offset, code.stack_map_data());
 
         if let Some(stack_map) = stack_map {
             log::trace!(
@@ -797,7 +805,7 @@ impl StoreOpaque {
         }
 
         #[cfg(feature = "debug")]
-        if let Some(frame_table) = store_code.code_memory().frame_table() {
+        if let Some(frame_table) = code.frame_table() {
             for stack_slot in crate::debug::gc_refs_in_frame(frame_table, offset, fp) {
                 unsafe {
                     Self::trace_wasm_stack_slot(gc_roots_list, stack_slot);
@@ -1051,7 +1059,12 @@ impl StoreOpaque {
             };
         heap.attach(mem);
 
-        let gc_store = GcStore::new(index, heap, engine.tunables().gc_zeal_alloc_counter);
+        let gc_store = GcStore::new(
+            self.id(),
+            index,
+            heap,
+            engine.tunables().gc_zeal_alloc_counter,
+        );
         *self.vm_store_context.gc_heap.get_mut() = gc_store.vmmemory_definition();
         Ok(self.gc_store.insert(gc_store))
     }
@@ -1122,16 +1135,17 @@ impl<'a> WithoutGcZealAllocCounter<'a> {
 ///
 /// * `bytes_needed`: the number of bytes the mutator wants to allocate
 ///
-/// * `gc_heap_capacity`: The current size of the GC heap.
+/// * `allocatable_bytes`: The number of bytes that can be allocated into the GC
+///   heap before a collection is required.
 ///
 /// * `last_gc_heap_usage`: The precise GC heap usage after the last collection.
 #[track_caller]
 fn should_collect_first(
     bytes_needed: u64,
-    gc_heap_capacity: usize,
+    allocatable_bytes: usize,
     last_gc_heap_usage: usize,
 ) -> bool {
-    debug_assert!(last_gc_heap_usage <= gc_heap_capacity);
+    debug_assert!(last_gc_heap_usage <= allocatable_bytes);
 
     // If we haven't allocated the GC heap yet, there's nothing to collect.
     //
@@ -1139,7 +1153,7 @@ fn should_collect_first(
     // passes `bytes_needed = 0`. This way our retry-after-gc logic doesn't
     // auto-fail on its second attempt, which would be bad because it doesn't
     // necessarily retry more than once.
-    if gc_heap_capacity == 0 {
+    if allocatable_bytes == 0 {
         return false;
     }
 
@@ -1171,9 +1185,9 @@ fn should_collect_first(
 
     // Common case: to balance collection frequency (and its time overhead) with
     // GC heap growth (and its space overhead), only prefer growing first if the
-    // predicted GC heap utilization is greater than half the GC heap's
-    // capacity.
-    predicted_usage < gc_heap_capacity / 2
+    // predicted GC heap utilization is greater than half of the bytes that can
+    // be allocated into the heap before a collection is required.
+    predicted_usage < allocatable_bytes / 2
 }
 
 #[cfg(test)]

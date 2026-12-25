@@ -633,6 +633,12 @@ pub enum Transcode {
 }
 
 impl Transcode {
+    /// The bit that the `Utf16ToCompactProbablyUtf16` host libcall sets in its
+    /// returned length to indicate utf16. The libcall's trampoline moves it to
+    /// the high bit of the destination memory's pointer width, which is the
+    /// guest-visible `latin1+utf16` tag.
+    pub const UTF16_TO_COMPACT_PROBABLY_UTF16_TAG: u32 = 1 << 31;
+
     /// Get this transcoding's symbol fragment.
     pub fn symbol_fragment(&self) -> &'static str {
         match self {
@@ -1077,7 +1083,10 @@ pub enum Trampoline {
     /// Same as `ResourceTransferBorrow` but for a destination instance which
     /// owns the resource and so receives its representation directly, meaning
     /// no destination table is consulted.
-    ResourceTransferBorrowToOwner,
+    ResourceTransferBorrowToOwner {
+        /// The resource table the borrow is transferred out of.
+        ty: TypeResourceTableIndex,
+    },
 
     /// An intrinsic used by FACT-generated modules to prepare a call involving
     /// an async-lowered import and/or an async-lifted export.
@@ -1260,8 +1269,11 @@ impl Trampoline {
             ErrorContextDrop { .. } => format!("error-context-drop"),
             ResourceTransferOwn => format!("component-resource-transfer-own"),
             ResourceTransferBorrow => format!("component-resource-transfer-borrow"),
-            ResourceTransferBorrowToOwner => {
-                format!("component-resource-transfer-borrow-to-owner")
+            ResourceTransferBorrowToOwner { ty } => {
+                format!(
+                    "component-resource-transfer-borrow-to-owner-{}",
+                    ty.as_u32()
+                )
             }
             PrepareCall { .. } => format!("component-prepare-call"),
             StartCall { .. } => format!("component-start-call"),

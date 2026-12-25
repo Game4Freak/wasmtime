@@ -14,6 +14,9 @@ pub struct Response {
     pub status: StatusCode,
     /// The headers of the response.
     pub headers: FieldMap,
+    /// Data associated with this response. Cannot be read by the guest, but can
+    /// be forwarded by the guest.
+    pub extensions: http::Extensions,
     /// Response body.
     pub(crate) body: Body,
 }
@@ -25,11 +28,13 @@ impl TryFrom<Response> for http::Response<Body> {
         Response {
             status,
             headers,
+            extensions,
             body,
         }: Response,
     ) -> Result<Self, Self::Error> {
         let mut res = http::Response::builder().status(status);
         *res.headers_mut().unwrap() = headers.into();
+        *res.extensions_mut().unwrap() = extensions;
         res.body(body)
     }
 }
@@ -60,8 +65,13 @@ impl Response {
         let res = http::Response::try_from(self)?;
         let (res, body) = res.into_parts();
         // `Content-Length` header value is validated in `fields` implementation
-        let content_length =
-            get_content_length(&res.headers).context("failed to parse `content-length`")?;
+        let content_length = match get_content_length(&res.headers) {
+            Ok(content_length) => content_length,
+            Err(err) => {
+                body.drop(&mut store)?;
+                return Err(err).context("failed to parse `content-length`");
+            }
+        };
         let body = match body {
             Body::Guest {
                 contents_rx,
@@ -120,6 +130,7 @@ impl Response {
         let wasi_response = Response {
             status: parts.status,
             headers: FieldMap::new_immutable(hooks, parts.headers),
+            extensions: parts.extensions,
             body: Body::Host {
                 body: BodyWithPrefix::new(body.map_err(Into::into).boxed_unsync()),
                 result_tx,

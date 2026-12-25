@@ -6,7 +6,9 @@
 use crate::entity::SecondaryMap;
 use crate::ir::entities::AnyEntity;
 use crate::ir::immediates::Ieee128;
-use crate::ir::{Block, DataFlowGraph, Function, Inst, Opcode, SigRef, Type, Value, ValueDef};
+use crate::ir::{
+    Block, DataFlowGraph, Function, Inst, Opcode, SigRef, StackLimit, Type, Value, ValueDef,
+};
 use crate::packed_option::ReservedValue;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
@@ -96,9 +98,20 @@ pub trait FuncWriter {
             self.write_entity_definition(w, func, cref.into(), cval)?;
         }
 
-        if let Some(limit) = func.stack_limit {
-            any = true;
-            self.write_entity_definition(w, func, AnyEntity::StackLimit, &limit)?;
+        match func.stack_limit {
+            StackLimit::None => {}
+            StackLimit::Trap { limit } => {
+                any = true;
+                self.write_entity_definition(w, func, AnyEntity::StackLimit, &limit)?;
+            }
+            StackLimit::Call {
+                limit,
+                func: handler,
+            } => {
+                any = true;
+                let value = format!("{limit}, handler = {handler}");
+                self.write_entity_definition(w, func, AnyEntity::StackLimit, &value)?;
+            }
         }
 
         Ok(any)
@@ -463,8 +476,7 @@ pub fn write_operands(w: &mut dyn Write, dfg: &DataFlowGraph, inst: Inst) -> fmt
         Call {
             func_ref, ref args, ..
         } => {
-            write!(w, " {}({})", func_ref, DisplayValues(args.as_slice(pool)))?;
-            write_user_stack_map_entries(w, dfg, inst)
+            write!(w, " {}({})", func_ref, DisplayValues(args.as_slice(pool)))
         }
         CallIndirect {
             sig_ref, ref args, ..
@@ -476,8 +488,7 @@ pub fn write_operands(w: &mut dyn Write, dfg: &DataFlowGraph, inst: Inst) -> fmt
                 sig_ref,
                 args[0],
                 DisplayValues(&args[1..])
-            )?;
-            write_user_stack_map_entries(w, dfg, inst)
+            )
         }
         TryCall {
             func_ref,
@@ -491,8 +502,7 @@ pub fn write_operands(w: &mut dyn Write, dfg: &DataFlowGraph, inst: Inst) -> fmt
                 func_ref,
                 DisplayValues(args.as_slice(pool)),
                 exception_tables[exception].display(pool),
-            )?;
-            write_user_stack_map_entries(w, dfg, inst)
+            )
         }
         TryCallIndirect {
             ref args,
@@ -506,8 +516,7 @@ pub fn write_operands(w: &mut dyn Write, dfg: &DataFlowGraph, inst: Inst) -> fmt
                 args[0],
                 DisplayValues(&args[1..]),
                 exception_tables[exception].display(pool),
-            )?;
-            write_user_stack_map_entries(w, dfg, inst)
+            )
         }
         FuncAddr { func_ref, .. } => write!(w, " {func_ref}"),
         StackAddr {
@@ -533,6 +542,12 @@ pub fn write_operands(w: &mut dyn Write, dfg: &DataFlowGraph, inst: Inst) -> fmt
         CondTrap { arg, code, .. } => write!(w, " {arg}, {code}"),
         ExceptionHandlerAddress { block, imm, .. } => write!(w, " {block}, {imm}"),
     }?;
+
+    // User stack maps are only valid on safepoints, but safepoints are not
+    // limited to the call instruction formats: `interrupt_poll` and
+    // `stack_switch` are also safepoints. Print maps for any instruction that
+    // has them rather than only for the call formats.
+    write_user_stack_map_entries(w, dfg, inst)?;
 
     let mut sep = "  ; ";
     for arg in dfg.inst_values(inst) {

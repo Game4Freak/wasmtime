@@ -16,8 +16,8 @@ use crate::machinst::isle::*;
 use crate::machinst::{CallInfo, MachLabel, Reg, TryCallInfo, non_writable_value_regs};
 use crate::{
     ir::{
-        AtomicRmwOp, BlockCall, Endianness, Inst, InstructionData, KnownSymbol, MemFlagsData,
-        Opcode, TrapCode, Value, ValueList, condcodes::*, immediates::*, types::*,
+        BlockCall, Endianness, Inst, InstructionData, KnownSymbol, MemFlagsData, Opcode, TrapCode,
+        Value, ValueList, condcodes::*, immediates::*, types::*,
     },
     isa::CallConv,
     machinst::{
@@ -36,7 +36,7 @@ type BoxExternalName = Box<ExternalName>;
 type BoxSymbolReloc = Box<SymbolReloc>;
 type VecMInst = Vec<MInst>;
 type VecMInstBuilder = Cell<Vec<MInst>>;
-type VecArgPair = Vec<ArgPair>;
+type BoxedSliceArgPair = Box<[ArgPair]>;
 
 /// The main entry point for lowering with ISLE.
 pub(crate) fn lower(
@@ -189,6 +189,12 @@ impl generated_code::Context for IsleContext<'_, '_, MInst, S390xBackend> {
         dest: CallInstDest,
         uses: CallArgList,
     ) -> BoxReturnCallInfo {
+        assert_eq!(
+            self.lower_ctx.abi().call_conv(),
+            CallConv::Tail,
+            "`return_call` is only supported with the `tail` calling convention on s390x"
+        );
+
         let callee_pop_size = self.lower_ctx.sigs()[sig].sized_stack_arg_space();
         self.lower_ctx
             .abi_mut()
@@ -738,6 +744,11 @@ impl generated_code::Context for IsleContext<'_, '_, MInst, S390xBackend> {
             offset: 0,
             flags: MemFlagsData::trusted().into(),
         }
+    }
+
+    #[inline]
+    fn is_pic(&mut self) -> bool {
+        self.backend.flags.is_pic()
     }
 
     #[inline]

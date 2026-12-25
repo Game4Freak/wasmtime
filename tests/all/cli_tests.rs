@@ -104,6 +104,23 @@ fn run_coredump_smoketest() -> Result<()> {
     Ok(())
 }
 
+#[test]
+fn run_coredump_during_instantiation() -> Result<()> {
+    let coredump_file = NamedTempFile::new()?;
+    let coredump_arg = format!("-Dcoredump={}", coredump_file.path().display());
+    let err = run_wasmtime(&[
+        "run",
+        &coredump_arg,
+        "tests/all/cli_tests/coredump_start_trap.wat",
+    ])
+    .unwrap_err();
+    assert!(err.to_string().contains(&format!(
+        "core dumped at {}",
+        coredump_file.path().display()
+    )));
+    Ok(())
+}
+
 // Running simple wat
 #[test]
 fn run_wasmtime_simple_wat() -> Result<()> {
@@ -157,6 +174,25 @@ fn assert_trap_code(status: &ExitStatus) {
     assert_eq!(code, 128 + libc::SIGABRT);
     #[cfg(windows)]
     assert_eq!(code, 3);
+}
+
+#[cfg(feature = "wast")]
+#[test]
+fn wast_reports_unexpected_trap() -> Result<()> {
+    let script = "tests/all/cli_tests/unexpected_trap.wast";
+    let output = wasmtime(&["wast", script])?.output()?;
+
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains(&format!("failed directive on {script}:4")),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains("wasm `unreachable` instruction executed"),
+        "{stderr}"
+    );
+    Ok(())
 }
 
 // Run a simple WASI hello world, snapshot0 edition.
@@ -1967,6 +2003,63 @@ mod test_programs {
     }
 
     #[test]
+    fn p2_cli_zero_idle_timeouts_still_accepted() -> Result<()> {
+        // Only `-W timeout` and `--post-return-timeout` reject zero.
+        let component = P2_CLI_SERVE_HELLO_WORLD_COMPONENT;
+        for option in ["--idle-process-timeout=0", "--idle-instance-timeout=0"] {
+            let mut cmd = super::get_wasmtime_command()?;
+            cmd.args(["serve", "-Scli", option, "--addr", "127.0.0.1:0", component])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::piped());
+            let mut child = cmd.spawn()?;
+            thread::sleep(Duration::from_millis(800));
+            assert!(
+                child.try_wait()?.is_none(),
+                "`{option}` should still be accepted"
+            );
+            child.kill()?;
+            child.wait()?;
+        }
+
+        Ok(())
+    }
+
+    #[test]
+    fn p2_cli_reject_zero_timeouts() -> Result<()> {
+        // A zero timeout makes the epoch thread spin at 100% CPU.
+        let component = P2_CLI_SERVE_HELLO_WORLD_COMPONENT;
+        for args in [
+            &["serve", "-Scli", "-W", "timeout=0", component][..],
+            &["serve", "-Scli", "--post-return-timeout", "0", component][..],
+        ] {
+            let mut cmd = super::get_wasmtime_command()?;
+            cmd.args(args)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::piped());
+            let mut child = cmd.spawn()?;
+            let deadline = std::time::Instant::now() + Duration::from_secs(10);
+            while child.try_wait()?.is_none() {
+                assert!(
+                    std::time::Instant::now() < deadline,
+                    "zero timeout was accepted and the server kept running"
+                );
+                thread::sleep(Duration::from_millis(100));
+            }
+            let output = child.wait_with_output()?;
+            assert!(!output.status.success(), "zero timeout was accepted");
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(
+                stderr.contains("duration must not be zero"),
+                "expected zero timeout to be rejected, got: {stderr}"
+            );
+        }
+
+        Ok(())
+    }
+
+    #[test]
     fn p2_cli_run_outgoing_body_chunk_size() -> Result<()> {
         // Without the option an outgoing body keeps its 1 MiB default budget.
         let stdout = run_wasmtime(&[
@@ -2363,7 +2456,8 @@ start a print 1234
             cmd.arg("-Scli");
         })?;
         test_rfc_9112_sec_3_2(&server).await?;
-        server.finish()?;
+        let (_, stderr) = server.finish()?;
+        assert!(!stderr.contains("worker failed"), "{stderr}");
         Ok(())
     }
 
@@ -2375,7 +2469,8 @@ start a print 1234
             cmd.arg("-Sp3,cli");
         })?;
         test_rfc_9112_sec_3_2(&server).await?;
-        server.finish()?;
+        let (_, stderr) = server.finish()?;
+        assert!(!stderr.contains("worker failed"), "{stderr}");
         Ok(())
     }
 

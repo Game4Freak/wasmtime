@@ -727,6 +727,25 @@ impl<'a, 'data> Translator<'a, 'data> {
                                     FactInlineIntrinsic::ExitSyncCall.into()
                                 }
                                 Trampoline::Trap(trap) => FactInlineIntrinsic::Trap(trap).into(),
+                                Trampoline::ResourceTransferBorrowToOwner { ty } => {
+                                    let instance =
+                                        self.types.types()[ty].unwrap_concrete_instance();
+                                    FactInlineIntrinsic::from(
+                                        FactComponentIntrinsic::ResourceTransferBorrowToOwner {
+                                            ty,
+                                            instance,
+                                        },
+                                    )
+                                    .into()
+                                }
+                                Trampoline::LowerImport { .. } => {
+                                    // Uncaught exceptions become traps at component boundaries
+                                    self.static_modules[module]
+                                        .imported_funcs_never_throw
+                                        .insert(imported_func);
+
+                                    continue;
+                                }
                                 _ => continue,
                             },
 

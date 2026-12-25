@@ -155,6 +155,9 @@ pub unsafe fn catch_unwind_and_record_trap<R>(
 where
     R: HostResult,
 {
+    // Wasm has called out to the host.
+    store.on_wasm_to_host_transition();
+
     // Invoke the closure `f`, optionally catching unwinds depending on `R`. The
     // return value is always provided and if unwind information is provided
     // (e.g. `ret` is a "false"-y value) then it's recorded in TLS for the
@@ -169,6 +172,7 @@ where
         }
         tls::with(|info| info.unwrap().record_unwind(unwind));
     }
+
     ret
 }
 
@@ -414,14 +418,10 @@ pub unsafe trait HostResultHasUnwindSentinel {
     /// value, which defaults to `true`.
     ///
     /// Libcalls that set this to `false` are expected to handle call hooks
-    /// internally as necessary.
-    #[cfg_attr(
-        not(feature = "call-hook"),
-        allow(
-            dead_code,
-            reason = "only read when the `call-hook` feature is enabled"
-        )
-    )]
+    /// internally as necessary. This means, for example, invoking hooks around
+    /// async yield points to ensure that the host sees a `CallingHost` before
+    /// the yield and eventually sees `ReturningFromHost` after the yield.
+    #[allow(dead_code, reason = "don't want to propagate call-hook cfg")]
     const CALL_HOOKS: bool = true;
 
     /// Converts this value into the ABI representation. Should never returned
@@ -612,12 +612,48 @@ where
     debug_assert_eq!(unsafe { *count }, activation_count + 1);
     unsafe { *count -= 1 };
 
+    // Wasm has returned, unwound or trapped back to the host.
+    store.0.on_wasm_to_host_transition();
+
     match result {
         Ok(x) => Ok(x),
         Err(UnwindReason::Trap(reason)) => Err(crate::trap::from_runtime_box(store.0, reason?)),
         #[cfg(all(feature = "std", panic = "unwind"))]
         Err(UnwindReason::Panic(panic)) => std::panic::resume_unwind(panic),
     }
+}
+
+/// The error with which this thread's innermost activation is about to unwind,
+/// as the host will see it, without its context; `None` if no error is pending
+/// or the host panicked.
+///
+/// Record/replay trampolines record this as the outcome of the failed call
+/// that raises it.
+#[cfg(feature = "rr")]
+pub(crate) fn pending_unwind_error() -> Option<Error> {
+    tls::with(|state| {
+        let state = state?;
+        let unwind = state.unwind.take();
+        let error = match &unwind {
+            Some(UnwindReason::Trap(Ok(trap))) => Some(match &trap.reason {
+                TrapReason::User(error) => match error.downcast_ref::<crate::Trap>() {
+                    Some(trap) => Error::from(*trap),
+                    None => format_err!("{}", error.root_cause()),
+                },
+                TrapReason::Jit {
+                    trap: wasmtime_environ::CompiledTrap::Normal(trap),
+                    ..
+                } => Error::from(*trap),
+                TrapReason::Jit { trap, .. } => format_err!("{trap:?} in compiled code"),
+            }),
+            Some(UnwindReason::Trap(Err(oom))) => Some(Error::from(*oom)),
+            #[cfg(all(feature = "std", panic = "unwind"))]
+            Some(UnwindReason::Panic(_)) => None,
+            None => None,
+        };
+        state.unwind.set(unwind);
+        error
+    })
 }
 
 // Module to hide visibility of the `CallThreadState::prev` field and force
@@ -934,8 +970,16 @@ impl CallThreadState {
         // Also note that this can execute arbitrary WebAssembly code within
         // this block due to the store's debug handler. That means that we
         // might be paused here for quite some time.
+        //
+        // We only construct a debug event if a debug handler is actually
+        // registered: constructing some events (e.g. `DebugEvent::Exception`)
+        // requires allocation (rooting the exception), and we don't want to
+        // introduce that cost or failure mode (OOM) in the common case where
+        // no debugger is attached.
         #[cfg(feature = "debug")]
-        if let Some(UnwindReason::Trap(Ok(trap))) = &unwind {
+        if store.has_debug_handler()
+            && let Some(UnwindReason::Trap(Ok(trap))) = &unwind
+        {
             #[cfg(feature = "gc")]
             use wasmtime_core::alloc::PanicOnOom;
 

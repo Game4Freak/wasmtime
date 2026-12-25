@@ -236,6 +236,7 @@ impl Inst {
             | Inst::Trap { .. }
             | Inst::JTSequence { .. }
             | Inst::StackProbeLoop { .. }
+            | Inst::StackLimitJump { .. }
             | Inst::LoadSymbolReloc { .. }
             | Inst::LoadAddr { .. }
             | Inst::Loop { .. }
@@ -1054,9 +1055,17 @@ fn s390x_get_operands(inst: &mut Inst, collector: &mut DenyReuseVisitor<impl Ope
             collector.reg_use(ridx);
             collector.reg_fixed_nonallocatable(gpr_preg(1));
         }
-        Inst::LoadSymbolReloc { rd, .. } => {
+        Inst::LoadSymbolReloc { rd, symbol_reloc } => {
             collector.reg_def(rd);
-            collector.reg_fixed_nonallocatable(gpr_preg(1));
+            if matches!(
+                &**symbol_reloc,
+                SymbolReloc::Absolute { .. } | SymbolReloc::TlsGd { .. }
+            ) {
+                // BRAS %r1, 12 ; .8byte literal ; LG rd, 0(%r1)
+                // The spilltmp register (%r1, gpr 1) is written by BRAS and read
+                // by the subsequent LG, so it must be declared as clobbered.
+                collector.reg_fixed_nonallocatable(gpr_preg(1));
+            }
         }
         Inst::LoadAddr { rd, mem } => {
             collector.reg_def(rd);
@@ -1078,6 +1087,11 @@ fn s390x_get_operands(inst: &mut Inst, collector: &mut DenyReuseVisitor<impl Ope
         }
         Inst::StackProbeLoop { probe_count, .. } => {
             collector.reg_early_def(probe_count);
+        }
+        Inst::StackLimitJump { .. } => {
+            // Only generated in the prologue, after register allocation, using
+            // fixed scratch registers that aren't visible to regalloc.
+            unreachable!("only generated after register allocation")
         }
         Inst::Loop { body, .. } => {
             // `reuse_def` constraints can't be permitted in a Loop instruction because the operand
@@ -3586,14 +3600,25 @@ impl Inst {
                 ref symbol_reloc,
             } => {
                 let rd = pretty_print_reg(rd.to_reg());
-                let tmp = pretty_print_reg(writable_spilltmp_reg().to_reg());
-                let symbol = match &**symbol_reloc {
-                    SymbolReloc::Absolute { name, offset } => {
-                        format!("{} + {}", name.display(None), offset)
+                match &**symbol_reloc {
+                    SymbolReloc::Got { name } => {
+                        format!("lgrl {rd}, {}@GOTENT", name.display(None))
                     }
-                    SymbolReloc::TlsGd { name } => format!("{}@tlsgd", name.display(None)),
-                };
-                format!("bras {tmp}, 12 ; data {symbol} ; lg {rd}, 0({tmp})")
+                    SymbolReloc::Absolute { name, offset } => {
+                        let tmp = pretty_print_reg(writable_spilltmp_reg().to_reg());
+                        format!(
+                            "bras {tmp}, 12 ; data {} + {offset} ; lg {rd}, 0({tmp})",
+                            name.display(None)
+                        )
+                    }
+                    SymbolReloc::TlsGd { name } => {
+                        let tmp = pretty_print_reg(writable_spilltmp_reg().to_reg());
+                        format!(
+                            "bras {tmp}, 12 ; data {}@tlsgd ; lg {rd}, 0({tmp})",
+                            name.display(None)
+                        )
+                    }
+                }
             }
             &Inst::LoadAddr { rd, ref mem } => {
                 let rd = pretty_print_reg(rd.to_reg());
@@ -3670,6 +3695,11 @@ impl Inst {
                 };
                 let mem = mem.pretty_print_default();
                 format!("{op} {rd}, {mem}")
+            }
+            &Inst::StackLimitJump { limit, ref handler } => {
+                let limit = pretty_print_reg(limit);
+                let stack_reg = pretty_print_reg(stack_reg());
+                format!("clgr {stack_reg}, {limit} ; jgle {handler:?}")
             }
             &Inst::StackProbeLoop {
                 probe_count,

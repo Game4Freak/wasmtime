@@ -231,9 +231,7 @@ fn add_breakpoint_rejects_foreign_module() -> Result<()> {
     let foreign = Module::new(&b, r#"(module (func (export "f") (param f64)))"#)?;
 
     store
-        .edit_breakpoints()
-        .unwrap()
-        .add_breakpoint(&foreign, ModulePC::new(0))
+        .edit_breakpoints(|edit| edit.add_breakpoint(&foreign, ModulePC::new(0)))
         .unwrap_err()
         .assert_contains("cross-`Engine`");
 
@@ -250,9 +248,7 @@ fn remove_breakpoint_rejects_foreign_module() -> Result<()> {
     let foreign = Module::new(&b, r#"(module (func (export "f") (param f64)))"#)?;
 
     store
-        .edit_breakpoints()
-        .unwrap()
-        .remove_breakpoint(&foreign, ModulePC::new(0))
+        .edit_breakpoints(|edit| edit.remove_breakpoint(&foreign, ModulePC::new(0)))
         .unwrap_err()
         .assert_contains("cross-`Engine`");
 
@@ -270,6 +266,37 @@ fn component_linker_instantiate_pre_rejects_foreign_component() -> Result<()> {
         .err()
         .expect("should reject a component from a different engine")
         .assert_contains("cross-`Engine`");
+
+    Ok(())
+}
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn component_linker_module_rejects_foreign_module() -> Result<()> {
+    let (a, b) = engine_pair();
+    let foreign = Module::new(&b, "(module (func (export \"f\") (param i64)))")?;
+
+    assert!(
+        ComponentLinker::<()>::new(&a)
+            .root()
+            .module("m", &foreign)
+            .is_err()
+    );
+
+    Ok(())
+}
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn component_linker_substituted_component_type_rejects_foreign_component() -> Result<()> {
+    let (a, b) = engine_pair();
+    let foreign = Component::new(&b, COLLIDING_COMPONENT)?;
+
+    assert!(
+        ComponentLinker::<()>::new(&a)
+            .substituted_component_type(&foreign)
+            .is_err()
+    );
 
     Ok(())
 }

@@ -19,20 +19,20 @@
 )
 ;; function u0:0(i64 vmctx, i64, i32, i32, f32, i32) tail {
 ;;     region0 = 123 ""
-;;     region1 = 160 ""
-;;     region2 = 196 ""
-;;     region3 = 206 ""
+;;     region1 = 25 ""
+;;     region2 = 160 ""
+;;     region3 = 196 ""
 ;;     region4 = 108 ""
 ;;     region5 = 5 ""
 ;;     gv0 = vmctx
 ;;     gv1 = load.i64 notrap aligned readonly can_move region0 gv0+8
-;;     gv2 = load.i64 notrap aligned region1 gv1+24
+;;     gv2 = load.i64 notrap aligned region1 gv1+16
 ;;     stack_limit = gv2
 ;;
 ;;                                 block0(v0: i64, v1: i64, v2: i32, v3: i32, v4: f32, v5: i32):
 ;; @0030                               trapz v2, user16
 ;; @0030                               v7 = load.i64 notrap aligned readonly can_move region0 v0+8
-;; @0030                               v8 = load.i64 notrap aligned readonly can_move region2 v7+32
+;; @0030                               v8 = load.i64 notrap aligned readonly can_move region2 v7+24
 ;; @0030                               v6 = uextend.i64 v2
 ;; @0030                               v9 = iadd v8, v6
 ;; @0030                               v10 = iconst.i64 16
@@ -44,7 +44,7 @@
 ;; @0030                               v13 = uextend.i64 v12
 ;; @0030                               v19 = icmp ugt v18, v13
 ;; @0030                               trapnz v19, user17
-;; @0030                               v40 = load.i64 notrap aligned region3 v7+40
+;; @0030                               v40 = load.i64 notrap aligned region3 v7+32
 ;;                                     v51 = iconst.i64 0
 ;; @0030                               v24 = iconst.i64 20
 ;; @0030                               v25 = iadd v9, v24  ; v24 = 20
@@ -65,8 +65,8 @@
 ;;
 ;;                                 block2(v47: i64):
 ;; @0030                               store.f32 user2 little region5 v4, v47
-;;                                     v58 = iconst.i64 4
-;;                                     v59 = iadd v47, v58  ; v58 = 4
+;; @0030                               v58 = iconst.i64 4
+;; @0030                               v59 = iadd v47, v58  ; v58 = 4
 ;; @0030                               v50 = icmp eq v59, v44
 ;; @0030                               brif v50, block3, block2(v59)
 ;;
@@ -79,13 +79,13 @@
 ;;
 ;; function u0:1(i64 vmctx, i64, i32, i32, i32) tail {
 ;;     region0 = 123 ""
-;;     region1 = 160 ""
-;;     region2 = 196 ""
-;;     region3 = 206 ""
+;;     region1 = 25 ""
+;;     region2 = 160 ""
+;;     region3 = 196 ""
 ;;     region4 = 108 ""
 ;;     gv0 = vmctx
 ;;     gv1 = load.i64 notrap aligned readonly can_move region0 gv0+8
-;;     gv2 = load.i64 notrap aligned region1 gv1+24
+;;     gv2 = load.i64 notrap aligned region1 gv1+16
 ;;     sig0 = (i64 vmctx, i64, i32, i64) tail
 ;;     fn0 = colocated u805306368:2 sig0
 ;;     stack_limit = gv2
@@ -93,7 +93,7 @@
 ;;                                 block0(v0: i64, v1: i64, v2: i32, v3: i32, v4: i32):
 ;; @0041                               trapz v2, user16
 ;; @0041                               v7 = load.i64 notrap aligned readonly can_move region0 v0+8
-;; @0041                               v8 = load.i64 notrap aligned readonly can_move region2 v7+32
+;; @0041                               v8 = load.i64 notrap aligned readonly can_move region2 v7+24
 ;; @0041                               v6 = uextend.i64 v2
 ;; @0041                               v9 = iadd v8, v6
 ;; @0041                               v10 = iconst.i64 16
@@ -105,7 +105,7 @@
 ;; @0041                               v13 = uextend.i64 v12
 ;; @0041                               v19 = icmp ugt v18, v13
 ;; @0041                               trapnz v19, user17
-;; @0041                               v40 = load.i64 notrap aligned region3 v7+40
+;; @0041                               v40 = load.i64 notrap aligned region3 v7+32
 ;;                                     v45 = iconst.i64 0
 ;; @0041                               v24 = iconst.i64 20
 ;; @0041                               v25 = iadd v9, v24  ; v24 = 20
@@ -129,20 +129,20 @@
 ;;
 ;; function u0:2(i64 vmctx, i64, i32, i32, i32) tail {
 ;;     region0 = 123 ""
-;;     region1 = 160 ""
-;;     region2 = 196 ""
-;;     region3 = 206 ""
+;;     region1 = 25 ""
+;;     region2 = 160 ""
+;;     region3 = 196 ""
 ;;     region4 = 108 ""
 ;;     region5 = 5 ""
 ;;     gv0 = vmctx
 ;;     gv1 = load.i64 notrap aligned readonly can_move region0 gv0+8
-;;     gv2 = load.i64 notrap aligned region1 gv1+24
+;;     gv2 = load.i64 notrap aligned region1 gv1+16
 ;;     stack_limit = gv2
 ;;
 ;;                                 block0(v0: i64, v1: i64, v2: i32, v3: i32, v4: i32):
 ;; @0052                               trapz v2, user16
 ;; @0052                               v7 = load.i64 notrap aligned readonly can_move region0 v0+8
-;; @0052                               v8 = load.i64 notrap aligned readonly can_move region2 v7+32
+;; @0052                               v8 = load.i64 notrap aligned readonly can_move region2 v7+24
 ;; @0052                               v6 = uextend.i64 v2
 ;; @0052                               v9 = iadd v8, v6
 ;; @0052                               v10 = iconst.i64 16
@@ -154,7 +154,7 @@
 ;; @0052                               v13 = uextend.i64 v12
 ;; @0052                               v19 = icmp ugt v18, v13
 ;; @0052                               trapnz v19, user17
-;; @0052                               v40 = load.i64 notrap aligned region3 v7+40
+;; @0052                               v40 = load.i64 notrap aligned region3 v7+32
 ;;                                     v51 = iconst.i64 0
 ;; @0052                               v24 = iconst.i64 20
 ;; @0052                               v25 = iadd v9, v24  ; v24 = 20
@@ -175,10 +175,10 @@
 ;; @0052                               brif v46, block3, block2(v31)
 ;;
 ;;                                 block2(v47: i64):
-;;                                     v58 = f32const 0x1.000000p0
+;; @004b                               v58 = f32const 0x1.000000p0
 ;; @0052                               store user2 little region5 v58, v47  ; v58 = 0x1.000000p0
-;;                                     v59 = iconst.i64 4
-;;                                     v60 = iadd v47, v59  ; v59 = 4
+;; @0052                               v59 = iconst.i64 4
+;; @0052                               v60 = iadd v47, v59  ; v59 = 4
 ;; @0052                               v50 = icmp eq v60, v44
 ;; @0052                               brif v50, block3, block2(v60)
 ;;

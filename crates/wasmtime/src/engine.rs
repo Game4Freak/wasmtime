@@ -5,7 +5,7 @@ pub use crate::runtime::code_memory::CustomCodeMemory;
 use crate::runtime::type_registry::TypeRegistry;
 #[cfg(feature = "runtime")]
 use crate::runtime::vm::{GcRuntime, ModuleRuntimeInfo};
-use crate::{Config, RRConfig};
+use crate::{Config, RrConfig};
 use alloc::sync::Arc;
 use core::ptr::NonNull;
 #[cfg(target_has_atomic = "64")]
@@ -289,25 +289,13 @@ impl Engine {
     /// Returns whether the engine is configured to support execution recording
     #[inline]
     pub fn is_recording(&self) -> bool {
-        match self.config().rr_config {
-            #[cfg(feature = "rr")]
-            RRConfig::Recording => true,
-            #[cfg(feature = "rr")]
-            RRConfig::Replaying => false,
-            RRConfig::None => false,
-        }
+        self.tunables().rr == Some(RrConfig::Recording)
     }
 
     /// Returns whether the engine is configured to support execution replaying
     #[inline]
     pub fn is_replaying(&self) -> bool {
-        match self.config().rr_config {
-            #[cfg(feature = "rr")]
-            RRConfig::Replaying => true,
-            #[cfg(feature = "rr")]
-            RRConfig::Recording => false,
-            RRConfig::None => false,
-        }
+        self.tunables().rr == Some(RrConfig::Replaying)
     }
 
     /// Detects whether the bytes provided are a precompiled object produced by
@@ -408,6 +396,13 @@ impl Engine {
         if !cfg!(has_native_signals) && self.tunables().signals_based_traps {
             return Err("signals-based-traps disabled at compile time -- cannot be enabled".into());
         }
+
+        if self.tunables().mmu_interruption {
+            if !cfg!(has_mmu_interruption_runtime) {
+                return Err("MMU interruption runtime support was disabled at compile time".into());
+            }
+        }
+
         if !cfg!(has_virtual_memory) && self.tunables().memory_init_cow {
             return Err("virtual memory disabled at compile time -- cannot enable CoW".into());
         }
@@ -531,6 +526,7 @@ information about this check\
             | "probestack_size_log2" // probestack above asserted disabled
             | "regalloc" // shouldn't change semantics
             | "enable_incremental_compilation_cache_checks" // shouldn't change semantics
+            | "separate_constant_pool" // shouldn't change semantics
             | "enable_atomics" => return Ok(()),
 
             // Everything else is unknown and needs to be added somewhere to
@@ -610,6 +606,10 @@ information about this check\
             // is safe to enable it regardless of whether the host supports it
             // or not.
             "use_bti" => return Ok(()),
+            // `CSDB` is encoded in the hint space, so CPUs that don't
+            // implement it run it as a `NOP`, and it is safe to enable
+            // regardless of the host.
+            "use_csdb" => return Ok(()),
 
             // s390x features to detect
             "has_vxrs_ext2" => "vxrs_ext2",

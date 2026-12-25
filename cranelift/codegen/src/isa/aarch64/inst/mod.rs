@@ -100,6 +100,8 @@ pub struct ReturnCallInfo<T> {
     pub key: Option<APIKey>,
     /// Whether pointer-auth return addresses are signed even without frame setup.
     pub sign_return_address_all: bool,
+    /// The calling convention of both the caller and the callee.
+    pub call_conv: CallConv,
 }
 
 fn count_zero_half_words(mut value: u64, num_half_words: u8) -> usize {
@@ -381,6 +383,9 @@ fn memarg_operands(memarg: &mut AMode, collector: &mut impl OperandVisitor) {
             collector.reg_use(rn);
         }
         AMode::Const { .. } => {}
+        AMode::ConstPageOff { rn, .. } => {
+            collector.reg_use(rn);
+        }
     }
 }
 
@@ -985,7 +990,12 @@ fn aarch64_get_operands(inst: &mut Inst, collector: &mut impl OperandVisitor) {
             // This shouldn't be a fixed register constraint, but it's not clear how to pick a
             // register that won't be clobbered by the callee-save restore code emitted with a
             // return_call_indirect.
-            collector.reg_fixed_use(&mut info.dest, xreg(1));
+            //
+            // `x9` is neither an argument register nor callee-saved in any calling
+            // convention that supports `return_call`s. The `debug_assert`s in
+            // `gen_return_call_ind_info` check both assumptions.
+            let dest_reg = xreg(9);
+            collector.reg_fixed_use(&mut info.dest, dest_reg);
             for CallArgPair { vreg, preg } in &mut info.uses {
                 collector.reg_fixed_use(vreg, *preg);
             }
@@ -1007,7 +1017,7 @@ fn aarch64_get_operands(inst: &mut Inst, collector: &mut impl OperandVisitor) {
             CondBrKind::Zero(rt, _) | CondBrKind::NotZero(rt, _) => collector.reg_use(rt),
             CondBrKind::Cond(_) => {}
         },
-        Inst::Adr { rd, .. } | Inst::Adrp { rd, .. } => {
+        Inst::Adr { rd, .. } | Inst::Adrp { rd, .. } | Inst::AdrpConst { rd, .. } => {
             collector.reg_def(rd);
         }
         Inst::Word4 { .. } | Inst::Word8 { .. } => {}
@@ -1062,6 +1072,11 @@ fn aarch64_get_operands(inst: &mut Inst, collector: &mut impl OperandVisitor) {
         Inst::StackProbeLoop { start, end, .. } => {
             collector.reg_early_def(start);
             collector.reg_use(end);
+        }
+        Inst::StackLimitJump { .. } => {
+            // Only generated in the prologue, after register allocation, using
+            // fixed scratch registers that aren't visible to regalloc.
+            unreachable!("only generated after register allocation")
         }
         Inst::InterruptPoll {
             dst,
@@ -1257,7 +1272,7 @@ impl MachInst for Inst {
 
     fn is_safepoint(&self) -> bool {
         match self {
-            Inst::Call { .. } | Inst::CallInd { .. } => true,
+            Inst::Call { .. } | Inst::CallInd { .. } | Inst::InterruptPoll { .. } => true,
             _ => false,
         }
     }
@@ -3016,6 +3031,10 @@ impl Inst {
                 let byte_offset = off * 4096;
                 format!("adrp {rd}, pc+{byte_offset}")
             }
+            &Inst::AdrpConst { rd, constant } => {
+                let rd = pretty_print_reg(rd.to_reg());
+                format!("adrp {rd}, const({})@page", constant.as_u32())
+            }
             &Inst::Word4 { data } => format!("data.i32 {data}"),
             &Inst::Word8 { data } => format!("data.i64 {data}"),
             &Inst::JTSequence {
@@ -3111,7 +3130,7 @@ impl Inst {
                     };
                     ret.push_str(&add.print_with_state(&mut EmitState::default()));
                 } else {
-                    let tmp = writable_spilltmp_reg();
+                    let tmp = writable_tmp2_reg();
                     for inst in Inst::load_constant(tmp, abs_offset).into_iter() {
                         ret.push_str(&inst.print_with_state(&mut EmitState::default()));
                     }
@@ -3176,6 +3195,10 @@ impl Inst {
             &Inst::SequencePoint {} => {
                 format!("sequence_point")
             }
+            &Inst::StackLimitJump { limit, ref handler } => {
+                let limit = pretty_print_reg(limit);
+                format!("subs xzr, sp, {limit}, UXTX ; b.hs $ok ; b {handler:?} ; $ok:")
+            }
             &Inst::StackProbeLoop { start, end, step } => {
                 let start = pretty_print_reg(start.to_reg());
                 let end = pretty_print_reg(end);
@@ -3235,6 +3258,13 @@ pub enum LabelUse {
     /// relocation. This has the same 4KiB-alignment requirement as
     /// `AdrpPage21`, with which it is paired.
     AddLo12,
+    /// Equivalent to `R_AARCH64_LDST64_ABS_LO12_NC` or
+    /// `R_AARCH64_LDST128_ABS_LO12_NC`, depending on the access size. This has
+    /// the same 4KiB-alignment requirement as `AdrpPage21`.
+    LdstLo12 {
+        /// The log2 of the access size in bytes.
+        shift: u8,
+    },
 }
 
 impl MachInstLabelUse for LabelUse {
@@ -3258,7 +3288,7 @@ impl MachInstLabelUse for LabelUse {
             // `adrp` technically has +/-4GiB of range, but cap it to the same
             // range as other 32-bit uses to keep offset arithmetic within
             // `u32`.
-            LabelUse::AdrpPage21 | LabelUse::AddLo12 => 0x7fffffff,
+            LabelUse::AdrpPage21 | LabelUse::AddLo12 | LabelUse::LdstLo12 { .. } => 0x7fffffff,
         }
     }
 
@@ -3292,6 +3322,13 @@ impl MachInstLabelUse for LabelUse {
                 buffer[0..4].clone_from_slice(&u32::to_le_bytes(insn_word));
                 return;
             }
+            LabelUse::LdstLo12 { shift } => {
+                debug_assert_eq!(label_offset & ((1 << shift) - 1), 0);
+                let imm12 = (label_offset & 0xfff) >> shift;
+                let insn_word = (insn_word & !(0xfff << 10)) | imm12 << 10;
+                buffer[0..4].clone_from_slice(&u32::to_le_bytes(insn_word));
+                return;
+            }
             _ => {}
         }
         let pc_rel = (label_offset as i64) - (use_offset as i64);
@@ -3305,7 +3342,7 @@ impl MachInstLabelUse for LabelUse {
             LabelUse::Ldr19 => 0x00ffffe0,    // bits 23..5 inclusive
             LabelUse::Adr21 => 0x60ffffe0,    // bits 30..29, 25..5 inclusive
             LabelUse::PCRel32 => 0xffffffff,
-            LabelUse::AdrpPage21 | LabelUse::AddLo12 => unreachable!(),
+            LabelUse::AdrpPage21 | LabelUse::AddLo12 | LabelUse::LdstLo12 { .. } => unreachable!(),
         };
         let pc_rel_shifted = match self {
             LabelUse::Adr21 | LabelUse::PCRel32 => pc_rel,
@@ -3322,7 +3359,7 @@ impl MachInstLabelUse for LabelUse {
             // *high* bits (30, 29).
             LabelUse::Adr21 => (pc_rel_shifted & 0x1ffffc) << 3 | (pc_rel_shifted & 3) << 29,
             LabelUse::PCRel32 => pc_rel_shifted,
-            LabelUse::AdrpPage21 | LabelUse::AddLo12 => unreachable!(),
+            LabelUse::AdrpPage21 | LabelUse::AddLo12 | LabelUse::LdstLo12 { .. } => unreachable!(),
         };
         let is_add = match self {
             LabelUse::PCRel32 => true,
@@ -3424,6 +3461,8 @@ impl MachInstLabelUse for LabelUse {
             (Reloc::Arm64Call, 0) => Some(LabelUse::Branch26),
             (Reloc::Aarch64AdrPrelPgHi21, 0) => Some(LabelUse::AdrpPage21),
             (Reloc::Aarch64AddAbsLo12Nc, 0) => Some(LabelUse::AddLo12),
+            (Reloc::Aarch64Ldst64AbsLo12Nc, 0) => Some(LabelUse::LdstLo12 { shift: 3 }),
+            (Reloc::Aarch64Ldst128AbsLo12Nc, 0) => Some(LabelUse::LdstLo12 { shift: 4 }),
             _ => None,
         }
     }

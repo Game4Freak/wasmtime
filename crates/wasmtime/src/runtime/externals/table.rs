@@ -4,7 +4,7 @@ use crate::store::{AutoAssertNoGc, StoreInstanceId, StoreOpaque, StoreResourceLi
 use crate::trampoline::generate_table_export;
 use crate::{
     AnyRef, AsContext, AsContextMut, ExnRef, ExternRef, Func, HeapTopType, Ref, RefType,
-    StoreContextMut, TableType, Trap,
+    StoreContextMut, TableType, Trap, Unrooted,
 };
 use core::iter;
 use core::ptr::NonNull;
@@ -41,6 +41,10 @@ const _: () = {
     assert!(core::mem::align_of::<C>() == core::mem::align_of::<Table>());
     assert!(core::mem::offset_of!(Table, instance) == 0);
 };
+
+/// The identity of a table within its store; see [`Table::hash_key`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct TableHashKey(usize);
 
 impl Table {
     /// Creates a new [`Table`] with the given parameters.
@@ -132,6 +136,7 @@ impl Table {
         ty: TableType,
         init: Ref,
     ) -> Result<Table> {
+        init.validate_rooted()?;
         init.ensure_matches_ty(store, ty.element())
             .context("type mismatch: value does not match table element type")?;
         store.bump_table_count()?;
@@ -152,9 +157,10 @@ impl Table {
                 let (table, _) = table.wasmtime_table(store, None);
                 table.debug_assert_all_zero();
             }
-            return Ok(table);
+        } else {
+            table._fill(store, 0, init.clone(), ty.minimum())?;
         }
-        table._fill(store, 0, init, ty.minimum())?;
+        store.rr_created_table(table, init)?;
         Ok(table)
     }
 
@@ -197,12 +203,17 @@ impl Table {
     ///
     /// Returns `None` if `index` is out of bounds.
     ///
+    /// A GC reference is returned as an unrooted reference
+    /// ([`MaybeRooted::Unrooted`](crate::MaybeRooted::Unrooted)), valid until
+    /// the store's GC heap next changes; root it with [`Ref::ensure_rooted`]
+    /// to keep it for longer.
+    ///
     /// # Panics
     ///
     /// Panics if `store` does not own this table.
     pub fn get(&self, mut store: impl AsContextMut, index: u64) -> Option<Ref> {
-        let mut store = AutoAssertNoGc::new(store.as_context_mut().0);
-        let (table, _gc_store) = self.wasmtime_table(&mut store, [index]);
+        let store = store.as_context_mut().0;
+        let (table, _gc_store) = self.wasmtime_table(store, [index]);
         match table.element_type() {
             TableElementType::Func => {
                 let ptr = table.get_func(index).ok()?;
@@ -214,20 +225,19 @@ impl Table {
                 )
             }
             TableElementType::GcRef => {
-                let gc_ref = table
-                    .get_gc_ref(index)
-                    .ok()?
-                    .map(|r| r.unchecked_copy())
-                    .map(|r| store.clone_gc_ref(&r));
-                Some(match self.ty_(&store).element().heap_type().top() {
+                // Note that `unchecked_copy` is ok, since we only use the copy
+                // to create an unrooted reference just below, and nothing
+                // happens to the store in between.
+                let gc_ref = table.get_gc_ref(index).ok()?.map(|r| r.unchecked_copy());
+                Some(match self.ty_(store).element().heap_type().top() {
                     HeapTopType::Extern => {
-                        Ref::Extern(gc_ref.map(|r| ExternRef::from_cloned_gc_ref(&mut store, r)))
+                        Ref::from(gc_ref.map(|r| Unrooted::<ExternRef>::new(store, &r)))
                     }
                     HeapTopType::Any => {
-                        Ref::Any(gc_ref.map(|r| AnyRef::from_cloned_gc_ref(&mut store, r)))
+                        Ref::from(gc_ref.map(|r| Unrooted::<AnyRef>::new(store, &r)))
                     }
                     HeapTopType::Exn => {
-                        Ref::Exn(gc_ref.map(|r| ExnRef::from_cloned_gc_ref(&mut store, r)))
+                        Ref::from(gc_ref.map(|r| Unrooted::<ExnRef>::new(store, &r)))
                     }
                     HeapTopType::Func | HeapTopType::Cont => unreachable!("not GC refs"),
                 })
@@ -254,10 +264,14 @@ impl Table {
     ///
     /// Panics if `store` does not own this table.
     pub fn set(&self, mut store: impl AsContextMut, index: u64, val: Ref) -> Result<()> {
-        self.set_(store.as_context_mut().0, index, val)
+        let store = store.as_context_mut().0;
+        // The trace has no record for this store mutation.
+        store.rr.reject("host table mutation")?;
+        self.set_(store, index, val)
     }
 
     pub(crate) fn set_(&self, store: &mut StoreOpaque, index: u64, val: Ref) -> Result<()> {
+        val.validate_rooted()?;
         let ty = self.ty_(store);
         match element_type(&ty) {
             TableElementType::Func => {
@@ -331,11 +345,14 @@ impl Table {
 
     async fn _grow<T>(&self, store: StoreContextMut<'_, T>, delta: u64, init: Ref) -> Result<u64> {
         let store = store.0;
+        // The trace has no record for this store mutation.
+        store.rr.reject("host table growth")?;
         let (mut limiter, store) = store.resource_limiter_and_store_opaque();
 
         // First, type-check to make sure that `init` does indeed match this
         // table's element type.
         let ty = self.ty_(store);
+        init.validate_rooted()?;
         init.ensure_matches_ty(store, ty.element())
             .context("type mismatch: value does not match table element type")?;
 
@@ -418,6 +435,8 @@ impl Table {
         len: u64,
     ) -> Result<()> {
         let store = store.as_context_mut().0;
+        // The trace has no record for this store mutation.
+        store.rr.reject("host table mutation")?;
 
         let src_range = src_index..src_index.checked_add(len).ok_or(Trap::TableOutOfBounds)?;
         let dst_range = dst_index..dst_index.checked_add(len).ok_or(Trap::TableOutOfBounds)?;
@@ -441,7 +460,11 @@ impl Table {
         let mut copy_elem = |src: u64, dst: u64| -> Result<()> {
             let scope = store.enter_gc_lifo_scope();
             let result = match src_table.get(&mut *store, src) {
-                Some(val) => dst_table.set(&mut *store, dst, val),
+                // `get` returns an unrooted reference, which must be rooted
+                // (within the scope above) before `set` can store it.
+                Some(mut val) => val
+                    .ensure_rooted(&mut *store)
+                    .and_then(|()| dst_table.set(&mut *store, dst, val)),
                 None => Err(Trap::TableOutOfBounds.into()),
             };
             store.exit_gc_lifo_scope(scope);
@@ -484,7 +507,10 @@ impl Table {
     ///
     /// Panics if `store` does not own either `dst_table` or `src_table`.
     pub fn fill(&self, mut store: impl AsContextMut, dst: u64, val: Ref, len: u64) -> Result<()> {
-        self._fill(store.as_context_mut().0, dst, val, len)
+        let store = store.as_context_mut().0;
+        // The trace has no record for this store mutation.
+        store.rr.reject("host table mutation")?;
+        self._fill(store, dst, val, len)
     }
 
     pub(crate) fn _fill(
@@ -495,6 +521,7 @@ impl Table {
         len: u64,
     ) -> Result<()> {
         let ty = self.ty_(store);
+        val.validate_rooted()?;
         val.ensure_matches_ty(store, ty.element())
             .context("type mismatch: value does not match table element type")?;
         let end = dst.checked_add(len).ok_or(Trap::TableOutOfBounds)?;
@@ -565,11 +592,11 @@ impl Table {
     /// `StoreData` multiple times and becomes multiple `wasmtime::Table`s,
     /// this hash key will be consistent across all of these tables.
     #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "Not used yet, but added for consistency")
+        not(any(test, feature = "rr")),
+        expect(dead_code, reason = "Only used by record/replay")
     )]
-    pub(crate) fn hash_key(&self, store: &StoreOpaque) -> impl core::hash::Hash + Eq + use<'_> {
-        store[self.instance].table_ptr(self.index).as_ptr().addr()
+    pub(crate) fn hash_key(&self, store: &StoreOpaque) -> TableHashKey {
+        TableHashKey(store[self.instance].table_ptr(self.index).as_ptr().addr())
     }
 }
 
@@ -608,7 +635,7 @@ impl Ref {
     }
 
     fn into_table_gc_ref<'a>(
-        self,
+        &'a self,
         store: &'a mut AutoAssertNoGc<'_>,
         ty: &RefType,
     ) -> Result<Option<&'a VMGcRef>> {
@@ -720,7 +747,7 @@ mod tests {
             ExternRef::new(&mut scope, 1u32)?
         };
 
-        let res = table.grow(&mut store, 1, Ref::Extern(Some(unrooted)));
+        let res = table.grow(&mut store, 1, Ref::from(unrooted));
         assert!(res.is_err());
         assert_eq!(table.size(&store), 2);
         Ok(())

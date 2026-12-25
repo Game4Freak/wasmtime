@@ -39,6 +39,7 @@ default = [
   'threads',
   'gc',
   'gc-drc',
+  'gc-copying',
   'gc-null',
   'cranelift',
   'winch',
@@ -63,6 +64,7 @@ coredump = ["wasmtime-c-api/coredump"]
 addr2line = ["wasmtime-c-api/addr2line"]
 demangle = ["wasmtime-c-api/demangle"]
 wat = ["wasmtime-c-api/wat"]
+stack-switching = ["wasmtime-c-api/stack-switching"]
 threads = ["wasmtime-c-api/threads"]
 gc = ["wasmtime-c-api/gc"]
 gc-drc = ["wasmtime-c-api/gc-drc"]

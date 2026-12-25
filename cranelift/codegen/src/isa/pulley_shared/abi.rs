@@ -10,6 +10,7 @@ use crate::{
     settings,
 };
 use alloc::borrow::ToOwned;
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 use core::marker::PhantomData;
 use cranelift_bitset::ScalarBitSet;
@@ -75,7 +76,10 @@ where
         let mut next_v_reg = 0;
         let mut next_stack: u32 = 0;
 
-        let ret_area_ptr = if add_ret_area_ptr {
+        // In the Tail ABI, the return area pointer is passed after all other
+        // arguments (see below); otherwise, it's the first argument.
+        let is_tail = call_conv == isa::CallConv::Tail;
+        let ret_area_ptr = if add_ret_area_ptr && !is_tail {
             debug_assert_eq!(args_or_rets, ArgsOrRets::Args);
             next_x_reg += 1;
             Some(ABIArg::reg(
@@ -151,6 +155,29 @@ where
             });
         }
 
+        let ret_area_ptr = if add_ret_area_ptr && is_tail {
+            debug_assert_eq!(args_or_rets, ArgsOrRets::Args);
+            Some(if next_x_reg <= x_end {
+                ABIArg::reg(
+                    x_reg(next_x_reg).to_real_reg().unwrap(),
+                    I64,
+                    ir::ArgumentExtension::None,
+                    ir::ArgumentPurpose::Normal,
+                )
+            } else {
+                next_stack = align_to(next_stack, 8);
+                let offset = i64::from(next_stack);
+                next_stack += 8;
+                ABIArg::stack(
+                    offset,
+                    I64,
+                    ir::ArgumentExtension::None,
+                    ir::ArgumentPurpose::Normal,
+                )
+            })
+        } else {
+            ret_area_ptr
+        };
         let pos = if let Some(ret_area_ptr) = ret_area_ptr {
             args.push_non_formal(ret_area_ptr);
             Some(args.args().len() - 1)
@@ -216,11 +243,11 @@ where
         specified
     }
 
-    fn gen_args(args: Vec<ArgPair>) -> Self::I {
+    fn gen_args(args: Box<[ArgPair]>) -> Self::I {
         Inst::Args { args }.into()
     }
 
-    fn gen_rets(rets: Vec<RetPair>) -> Self::I {
+    fn gen_rets(rets: Box<[RetPair]>) -> Self::I {
         Inst::Rets { rets }.into()
     }
 
@@ -234,21 +261,31 @@ where
         from_reg: Reg,
         imm: u32,
     ) -> SmallInstVec<Self::I> {
+        // Note that `into_reg` and `from_reg` may be the same register.
         let dst = into_reg.try_into().unwrap();
-        let imm = imm as i32;
-        smallvec![
-            RawInst::Xconst32 { dst, imm }.into(),
-            RawInst::Xadd32 {
-                dst,
-                src1: from_reg.try_into().unwrap(),
-                src2: dst.to_reg(),
-            }
-            .into()
-        ]
+        let src1 = from_reg.try_into().unwrap();
+        let src2 = imm;
+        smallvec![match P::pointer_width() {
+            PointerWidth::PointerWidth32 => RawInst::Xadd32U32 { dst, src1, src2 }.into(),
+            PointerWidth::PointerWidth64 => RawInst::Xadd64U32 { dst, src1, src2 }.into(),
+        }]
     }
 
     fn gen_stack_lower_bound_trap(_limit_reg: Reg) -> SmallInstVec<Self::I> {
         unimplemented!("pulley shouldn't need stack bound checks")
+    }
+
+    fn gen_stack_lower_bound_jump(
+        limit_reg: Reg,
+        handler: &ir::ExternalName,
+    ) -> SmallInstVec<Self::I> {
+        smallvec![
+            Inst::StackLimitJump {
+                limit: XReg::new(limit_reg).unwrap(),
+                handler: Box::new(handler.clone()),
+            }
+            .into()
+        ]
     }
 
     fn gen_get_stack_addr(mem: StackAMode, dst: Writable<Reg>) -> Self::I {
@@ -301,6 +338,19 @@ where
     /// common cases and we don't want to spread the logic over multiple
     /// functions.
     ///
+    /// Additionally any prologue opcode risks the possibility of stack
+    /// overflow, and when this happens Wasmtime needs to know whether to use
+    /// the `fp`/`lr` in registers or the one on the stack. Wasmtime does this
+    /// by looking at the faulting opcode to determine whether we're in the
+    /// prologue before `fp`/`lr` are pushed or not. This means that it's
+    /// required that the first stack-allocation opcode either fail or push
+    /// `fp`/`lr` onto the stack. Currently there are only three possible
+    /// opcodes, depending on the frame layout, but more can be added in the
+    /// future if needed (or folded into `PushFrameFull`). Note that further
+    /// stack allocation after `PushFrame*` opcodes is fine because if that
+    /// fails `fp`/`lr` are already on the stack which establishes backtraces
+    /// correctly.
+    ///
     /// The general machinst methods are split to accommodate stack checks and
     /// things like stack probes, all of which are empty on Pulley because
     /// Pulley has its own stack check mechanism.
@@ -313,35 +363,60 @@ where
         let mut insts = SmallVec::new();
 
         let incoming_args_diff = frame_layout.tail_args_size - frame_layout.incoming_args_size;
-        if incoming_args_diff > 0 {
-            // Decrement SP by the amount of additional incoming argument space
-            // we need
-            insts.extend(Self::gen_sp_reg_adjust(-(incoming_args_diff as i32)));
-        }
 
         let style = frame_layout.pulley_frame_style();
 
         match &style {
-            FrameStyle::None => {}
-            FrameStyle::PulleyBasicSetup { frame_size } => {
-                insts.push(RawInst::PushFrame.into());
+            FrameStyle::None => {
                 insts.extend(Self::gen_sp_reg_adjust(
-                    -i32::try_from(*frame_size).unwrap(),
+                    -i32::try_from(incoming_args_diff).unwrap(),
                 ));
+            }
+            FrameStyle::PulleyBasicSetup { frame_size } => {
+                if incoming_args_diff > 0 {
+                    insts.push(
+                        RawInst::PushFrameFull {
+                            pre: incoming_args_diff,
+                            amt: *frame_size,
+                            regs: pulley_interpreter::UpperRegSet::default(),
+                        }
+                        .into(),
+                    );
+                } else {
+                    insts.push(RawInst::PushFrame.into());
+                    insts.extend(Self::gen_sp_reg_adjust(
+                        -i32::try_from(*frame_size).unwrap(),
+                    ));
+                }
             }
             FrameStyle::PulleySetupAndSaveClobbers {
                 frame_size,
                 saved_by_pulley,
-            } => insts.push(
-                RawInst::PushFrameSave {
-                    amt: *frame_size,
-                    regs: pulley_interpreter::UpperRegSet::from_bitset(*saved_by_pulley),
+            } => {
+                let regs = pulley_interpreter::UpperRegSet::from_bitset(*saved_by_pulley);
+                if incoming_args_diff > 0 {
+                    insts.push(
+                        RawInst::PushFrameFull {
+                            pre: incoming_args_diff,
+                            amt: u32::from(*frame_size),
+                            regs,
+                        }
+                        .into(),
+                    );
+                } else {
+                    insts.push(
+                        RawInst::PushFrameSave {
+                            amt: *frame_size,
+                            regs,
+                        }
+                        .into(),
+                    );
                 }
-                .into(),
-            ),
-            FrameStyle::Manual { frame_size } => insts.extend(Self::gen_sp_reg_adjust(
-                -i32::try_from(*frame_size).unwrap(),
-            )),
+            }
+            FrameStyle::Manual { frame_size } => {
+                let amt = incoming_args_diff.checked_add(*frame_size).unwrap();
+                insts.extend(Self::gen_sp_reg_adjust(-i32::try_from(amt).unwrap()));
+            }
         }
 
         for (offset, ty, reg) in frame_layout.manually_managed_clobbers(&style) {

@@ -14,20 +14,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
+version = "0.139.0-rc.1"
+audited_as = "0.138.1"
 
 [[unpublished.cranelift]]
-version = "0.138.1"
-audited_as = "0.138.0"
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
 
 [[unpublished.cranelift]]
-version = "0.138.2"
-audited_as = "0.138.1"
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-assembler-x64]]
 version = "0.136.0-dev"
@@ -42,20 +42,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-assembler-x64]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-assembler-x64]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
+version = "0.139.0-rc.1"
+audited_as = "0.138.1"
 
 [[unpublished.cranelift-assembler-x64]]
-version = "0.138.1"
-audited_as = "0.138.0"
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
 
 [[unpublished.cranelift-assembler-x64]]
-version = "0.138.2"
-audited_as = "0.138.1"
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-assembler-x64-meta]]
 version = "0.136.0-dev"
@@ -70,20 +70,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-assembler-x64-meta]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-assembler-x64-meta]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
+version = "0.139.0-rc.1"
+audited_as = "0.138.1"
 
 [[unpublished.cranelift-assembler-x64-meta]]
-version = "0.138.1"
-audited_as = "0.138.0"
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
 
 [[unpublished.cranelift-assembler-x64-meta]]
-version = "0.138.2"
-audited_as = "0.138.1"
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-bforest]]
 version = "0.136.0-dev"
@@ -98,20 +98,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-bforest]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-bforest]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
+version = "0.139.0-rc.1"
+audited_as = "0.138.1"
 
 [[unpublished.cranelift-bforest]]
-version = "0.138.1"
-audited_as = "0.138.0"
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
 
 [[unpublished.cranelift-bforest]]
-version = "0.138.2"
-audited_as = "0.138.1"
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-bitset]]
 version = "0.136.0-dev"
@@ -126,20 +126,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-bitset]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-bitset]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
+version = "0.139.0-rc.1"
+audited_as = "0.138.1"
 
 [[unpublished.cranelift-bitset]]
-version = "0.138.1"
-audited_as = "0.138.0"
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
 
 [[unpublished.cranelift-bitset]]
-version = "0.138.2"
-audited_as = "0.138.1"
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-codegen]]
 version = "0.136.0-dev"
@@ -154,20 +154,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-codegen]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-codegen]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
+version = "0.139.0-rc.1"
+audited_as = "0.138.1"
 
 [[unpublished.cranelift-codegen]]
-version = "0.138.1"
-audited_as = "0.138.0"
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
 
 [[unpublished.cranelift-codegen]]
-version = "0.138.2"
-audited_as = "0.138.1"
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-codegen-meta]]
 version = "0.136.0-dev"
@@ -182,20 +182,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-codegen-meta]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-codegen-meta]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
+version = "0.139.0-rc.1"
+audited_as = "0.138.1"
 
 [[unpublished.cranelift-codegen-meta]]
-version = "0.138.1"
-audited_as = "0.138.0"
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
 
 [[unpublished.cranelift-codegen-meta]]
-version = "0.138.2"
-audited_as = "0.138.1"
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-codegen-shared]]
 version = "0.136.0-dev"
@@ -210,20 +210,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-codegen-shared]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-codegen-shared]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
+version = "0.139.0-rc.1"
+audited_as = "0.138.1"
 
 [[unpublished.cranelift-codegen-shared]]
-version = "0.138.1"
-audited_as = "0.138.0"
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
 
 [[unpublished.cranelift-codegen-shared]]
-version = "0.138.2"
-audited_as = "0.138.1"
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-control]]
 version = "0.136.0-dev"
@@ -238,20 +238,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-control]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-control]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
+version = "0.139.0-rc.1"
+audited_as = "0.138.1"
 
 [[unpublished.cranelift-control]]
-version = "0.138.1"
-audited_as = "0.138.0"
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
 
 [[unpublished.cranelift-control]]
-version = "0.138.2"
-audited_as = "0.138.1"
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-entity]]
 version = "0.136.0-dev"
@@ -266,20 +266,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-entity]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-entity]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
+version = "0.139.0-rc.1"
+audited_as = "0.138.1"
 
 [[unpublished.cranelift-entity]]
-version = "0.138.1"
-audited_as = "0.138.0"
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
 
 [[unpublished.cranelift-entity]]
-version = "0.138.2"
-audited_as = "0.138.1"
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-frontend]]
 version = "0.136.0-dev"
@@ -294,20 +294,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-frontend]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-frontend]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
+version = "0.139.0-rc.1"
+audited_as = "0.138.1"
 
 [[unpublished.cranelift-frontend]]
-version = "0.138.1"
-audited_as = "0.138.0"
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
 
 [[unpublished.cranelift-frontend]]
-version = "0.138.2"
-audited_as = "0.138.1"
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-interpreter]]
 version = "0.136.0-dev"
@@ -322,20 +322,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-interpreter]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-interpreter]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
+version = "0.139.0-rc.1"
+audited_as = "0.138.1"
 
 [[unpublished.cranelift-interpreter]]
-version = "0.138.1"
-audited_as = "0.138.0"
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
 
 [[unpublished.cranelift-interpreter]]
-version = "0.138.2"
-audited_as = "0.138.1"
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-isle]]
 version = "0.136.0-dev"
@@ -350,20 +350,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-isle]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-isle]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
+version = "0.139.0-rc.1"
+audited_as = "0.138.1"
 
 [[unpublished.cranelift-isle]]
-version = "0.138.1"
-audited_as = "0.138.0"
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
 
 [[unpublished.cranelift-isle]]
-version = "0.138.2"
-audited_as = "0.138.1"
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-jit]]
 version = "0.136.0-dev"
@@ -378,20 +378,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-jit]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-jit]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
+version = "0.139.0-rc.1"
+audited_as = "0.138.1"
 
 [[unpublished.cranelift-jit]]
-version = "0.138.1"
-audited_as = "0.138.0"
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
 
 [[unpublished.cranelift-jit]]
-version = "0.138.2"
-audited_as = "0.138.1"
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-module]]
 version = "0.136.0-dev"
@@ -406,20 +406,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-module]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-module]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
+version = "0.139.0-rc.1"
+audited_as = "0.138.1"
 
 [[unpublished.cranelift-module]]
-version = "0.138.1"
-audited_as = "0.138.0"
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
 
 [[unpublished.cranelift-module]]
-version = "0.138.2"
-audited_as = "0.138.1"
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-native]]
 version = "0.136.0-dev"
@@ -434,20 +434,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-native]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-native]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
+version = "0.139.0-rc.1"
+audited_as = "0.138.1"
 
 [[unpublished.cranelift-native]]
-version = "0.138.1"
-audited_as = "0.138.0"
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
 
 [[unpublished.cranelift-native]]
-version = "0.138.2"
-audited_as = "0.138.1"
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-object]]
 version = "0.136.0-dev"
@@ -462,20 +462,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-object]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-object]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
-
-[[unpublished.cranelift-object]]
-version = "0.138.1"
-audited_as = "0.138.0"
-
-[[unpublished.cranelift-object]]
-version = "0.138.2"
+version = "0.139.0-rc.1"
 audited_as = "0.138.1"
+
+[[unpublished.cranelift-object]]
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
+
+[[unpublished.cranelift-object]]
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-reader]]
 version = "0.136.0-dev"
@@ -490,20 +490,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-reader]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-reader]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
-
-[[unpublished.cranelift-reader]]
-version = "0.138.1"
-audited_as = "0.138.0"
-
-[[unpublished.cranelift-reader]]
-version = "0.138.2"
+version = "0.139.0-rc.1"
 audited_as = "0.138.1"
+
+[[unpublished.cranelift-reader]]
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
+
+[[unpublished.cranelift-reader]]
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-serde]]
 version = "0.136.0-dev"
@@ -518,20 +518,20 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-serde]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-serde]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
-
-[[unpublished.cranelift-serde]]
-version = "0.138.1"
-audited_as = "0.138.0"
-
-[[unpublished.cranelift-serde]]
-version = "0.138.2"
+version = "0.139.0-rc.1"
 audited_as = "0.138.1"
+
+[[unpublished.cranelift-serde]]
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
+
+[[unpublished.cranelift-serde]]
+version = "0.139.1"
+audited_as = "0.139.0"
 
 [[unpublished.cranelift-srcgen]]
 version = "0.136.0-dev"
@@ -546,21 +546,21 @@ version = "0.138.0-dev"
 audited_as = "0.136.2"
 
 [[unpublished.cranelift-srcgen]]
-version = "0.138.0-rc.1"
+version = "0.139.0-dev"
 audited_as = "0.137.1"
 
 [[unpublished.cranelift-srcgen]]
-version = "0.138.0"
-audited_as = "0.138.0-rc.1"
-
-[[unpublished.cranelift-srcgen]]
-version = "0.138.1"
-audited_as = "0.138.0"
-
-[[unpublished.cranelift-srcgen]]
-version = "0.138.2"
+version = "0.139.0-rc.1"
 audited_as = "0.138.1"
 
+[[unpublished.cranelift-srcgen]]
+version = "0.139.0"
+audited_as = "0.139.0-rc.1"
+
+[[unpublished.cranelift-srcgen]]
+version = "0.139.1"
+audited_as = "0.139.0"
+
 [[unpublished.pulley-interpreter]]
 version = "49.0.0-dev"
 audited_as = "47.0.3"
@@ -574,20 +574,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.pulley-interpreter]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.pulley-interpreter]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
-
-[[unpublished.pulley-interpreter]]
-version = "51.0.1"
-audited_as = "51.0.0"
-
-[[unpublished.pulley-interpreter]]
-version = "51.0.2"
+version = "52.0.0-rc.1"
 audited_as = "51.0.1"
+
+[[unpublished.pulley-interpreter]]
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
+
+[[unpublished.pulley-interpreter]]
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.pulley-macros]]
 version = "49.0.0-dev"
@@ -602,20 +602,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.pulley-macros]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.pulley-macros]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.pulley-macros]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.pulley-macros]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime]]
 version = "49.0.0-dev"
@@ -630,20 +630,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-cli]]
 version = "49.0.0-dev"
@@ -658,20 +658,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-cli]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-cli]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-cli]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-cli]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-cli-flags]]
 version = "49.0.0-dev"
@@ -686,20 +686,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-cli-flags]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-cli-flags]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-cli-flags]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-cli-flags]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-environ]]
 version = "49.0.0-dev"
@@ -714,20 +714,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-environ]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-environ]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-environ]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-environ]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-internal-c-api-macros]]
 version = "49.0.0-dev"
@@ -742,20 +742,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-internal-c-api-macros]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-internal-c-api-macros]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-internal-c-api-macros]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-internal-c-api-macros]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-internal-cache]]
 version = "49.0.0-dev"
@@ -770,20 +770,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-internal-cache]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-internal-cache]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-internal-cache]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-internal-cache]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-internal-component-macro]]
 version = "49.0.0-dev"
@@ -798,20 +798,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-internal-component-macro]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-internal-component-macro]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-internal-component-macro]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-internal-component-macro]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-internal-component-util]]
 version = "49.0.0-dev"
@@ -826,20 +826,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-internal-component-util]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-internal-component-util]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-internal-component-util]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-internal-component-util]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-internal-core]]
 version = "49.0.0-dev"
@@ -854,20 +854,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-internal-core]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-internal-core]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-internal-core]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-internal-core]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-internal-cranelift]]
 version = "49.0.0-dev"
@@ -882,20 +882,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-internal-cranelift]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-internal-cranelift]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-internal-cranelift]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-internal-cranelift]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-internal-debugger]]
 version = "49.0.0-dev"
@@ -910,20 +910,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-internal-debugger]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-internal-debugger]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-internal-debugger]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-internal-debugger]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-internal-explorer]]
 version = "49.0.0-dev"
@@ -938,20 +938,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-internal-explorer]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-internal-explorer]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-internal-explorer]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-internal-explorer]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-internal-fiber]]
 version = "49.0.0-dev"
@@ -966,20 +966,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-internal-fiber]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-internal-fiber]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-internal-fiber]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-internal-fiber]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-internal-gdbstub-component-artifact]]
 version = "49.0.0-dev"
@@ -994,20 +994,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-internal-gdbstub-component-artifact]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-internal-gdbstub-component-artifact]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-internal-gdbstub-component-artifact]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-internal-gdbstub-component-artifact]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-internal-jit-debug]]
 version = "49.0.0-dev"
@@ -1022,20 +1022,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-internal-jit-debug]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-internal-jit-debug]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-internal-jit-debug]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-internal-jit-debug]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-internal-jit-icache-coherence]]
 version = "49.0.0-dev"
@@ -1050,20 +1050,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-internal-jit-icache-coherence]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-internal-jit-icache-coherence]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-internal-jit-icache-coherence]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-internal-jit-icache-coherence]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-internal-unwinder]]
 version = "49.0.0-dev"
@@ -1078,20 +1078,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-internal-unwinder]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-internal-unwinder]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-internal-unwinder]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-internal-unwinder]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-internal-versioned-export-macros]]
 version = "49.0.0-dev"
@@ -1106,20 +1106,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-internal-versioned-export-macros]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-internal-versioned-export-macros]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-internal-versioned-export-macros]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-internal-versioned-export-macros]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-internal-winch]]
 version = "49.0.0-dev"
@@ -1134,20 +1134,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-internal-winch]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-internal-winch]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-internal-winch]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-internal-winch]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-internal-wit-bindgen]]
 version = "49.0.0-dev"
@@ -1162,20 +1162,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-internal-wit-bindgen]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-internal-wit-bindgen]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-internal-wit-bindgen]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-internal-wit-bindgen]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-internal-wmemcheck]]
 version = "49.0.0-dev"
@@ -1190,20 +1190,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-internal-wmemcheck]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-internal-wmemcheck]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-internal-wmemcheck]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-internal-wmemcheck]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-wasi]]
 version = "49.0.0-dev"
@@ -1218,20 +1218,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-wasi]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-wasi]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-wasi]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-wasi]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-wasi-config]]
 version = "49.0.0-dev"
@@ -1246,20 +1246,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-wasi-config]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-wasi-config]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-wasi-config]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-wasi-config]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-wasi-http]]
 version = "49.0.0-dev"
@@ -1274,20 +1274,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-wasi-http]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-wasi-http]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-wasi-http]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-wasi-http]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-wasi-io]]
 version = "49.0.0-dev"
@@ -1302,20 +1302,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-wasi-io]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-wasi-io]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-wasi-io]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-wasi-io]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-wasi-keyvalue]]
 version = "49.0.0-dev"
@@ -1330,20 +1330,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-wasi-keyvalue]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-wasi-keyvalue]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-wasi-keyvalue]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-wasi-keyvalue]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-wasi-nn]]
 version = "49.0.0-dev"
@@ -1358,20 +1358,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-wasi-nn]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-wasi-nn]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-wasi-nn]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-wasi-nn]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-wasi-tls]]
 version = "49.0.0-dev"
@@ -1386,20 +1386,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-wasi-tls]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-wasi-tls]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-wasi-tls]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-wasi-tls]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-wast]]
 version = "49.0.0-dev"
@@ -1414,20 +1414,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-wast]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-wast]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
+version = "52.0.0-rc.1"
+audited_as = "51.0.1"
 
 [[unpublished.wasmtime-wast]]
-version = "51.0.1"
-audited_as = "51.0.0"
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
 
 [[unpublished.wasmtime-wast]]
-version = "51.0.2"
-audited_as = "51.0.1"
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wasmtime-wizer]]
 version = "49.0.0-dev"
@@ -1442,20 +1442,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wasmtime-wizer]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wasmtime-wizer]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
-
-[[unpublished.wasmtime-wizer]]
-version = "51.0.1"
-audited_as = "51.0.0"
-
-[[unpublished.wasmtime-wizer]]
-version = "51.0.2"
+version = "52.0.0-rc.1"
 audited_as = "51.0.1"
+
+[[unpublished.wasmtime-wizer]]
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
+
+[[unpublished.wasmtime-wizer]]
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wiggle]]
 version = "49.0.0-dev"
@@ -1470,20 +1470,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wiggle]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wiggle]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
-
-[[unpublished.wiggle]]
-version = "51.0.1"
-audited_as = "51.0.0"
-
-[[unpublished.wiggle]]
-version = "51.0.2"
+version = "52.0.0-rc.1"
 audited_as = "51.0.1"
+
+[[unpublished.wiggle]]
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
+
+[[unpublished.wiggle]]
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wiggle-generate]]
 version = "49.0.0-dev"
@@ -1498,20 +1498,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wiggle-generate]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wiggle-generate]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
-
-[[unpublished.wiggle-generate]]
-version = "51.0.1"
-audited_as = "51.0.0"
-
-[[unpublished.wiggle-generate]]
-version = "51.0.2"
+version = "52.0.0-rc.1"
 audited_as = "51.0.1"
+
+[[unpublished.wiggle-generate]]
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
+
+[[unpublished.wiggle-generate]]
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wiggle-macro]]
 version = "49.0.0-dev"
@@ -1526,20 +1526,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.wiggle-macro]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.wiggle-macro]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
-
-[[unpublished.wiggle-macro]]
-version = "51.0.1"
-audited_as = "51.0.0"
-
-[[unpublished.wiggle-macro]]
-version = "51.0.2"
+version = "52.0.0-rc.1"
 audited_as = "51.0.1"
+
+[[unpublished.wiggle-macro]]
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
+
+[[unpublished.wiggle-macro]]
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[unpublished.wiggle-test]]
 version = "0.0.0"
@@ -1558,20 +1558,20 @@ version = "51.0.0-dev"
 audited_as = "49.0.2"
 
 [[unpublished.winch-codegen]]
-version = "51.0.0-rc.1"
+version = "52.0.0-dev"
 audited_as = "50.0.1"
 
 [[unpublished.winch-codegen]]
-version = "51.0.0"
-audited_as = "51.0.0-rc.1"
-
-[[unpublished.winch-codegen]]
-version = "51.0.1"
-audited_as = "51.0.0"
-
-[[unpublished.winch-codegen]]
-version = "51.0.2"
+version = "52.0.0-rc.1"
 audited_as = "51.0.1"
+
+[[unpublished.winch-codegen]]
+version = "52.0.0"
+audited_as = "52.0.0-rc.1"
+
+[[unpublished.winch-codegen]]
+version = "52.0.1"
+audited_as = "52.0.0"
 
 [[publisher.aho-corasick]]
 version = "1.0.2"
@@ -1587,9 +1587,16 @@ user-id = 6743
 user-login = "epage"
 user-name = "Ed Page"
 
+[[publisher.anstream]]
+version = "1.0.0"
+when = "2026-02-11"
+user-id = 6743
+user-login = "epage"
+user-name = "Ed Page"
+
 [[publisher.anstyle]]
-version = "1.0.13"
-when = "2025-09-29"
+version = "1.0.14"
+when = "2026-03-13"
 user-id = 6743
 user-login = "epage"
 user-name = "Ed Page"
@@ -1597,6 +1604,13 @@ user-name = "Ed Page"
 [[publisher.anstyle-parse]]
 version = "0.2.7"
 when = "2025-06-04"
+user-id = 6743
+user-login = "epage"
+user-name = "Ed Page"
+
+[[publisher.anstyle-parse]]
+version = "1.0.0"
+when = "2026-02-11"
 user-id = 6743
 user-login = "epage"
 user-name = "Ed Page"
@@ -1650,8 +1664,8 @@ user-login = "BurntSushi"
 user-name = "Andrew Gallant"
 
 [[publisher.bumpalo]]
-version = "3.20.2"
-when = "2026-02-19"
+version = "3.20.3"
+when = "2026-05-22"
 user-id = 696
 user-login = "fitzgen"
 user-name = "Nick Fitzgerald"
@@ -1691,37 +1705,44 @@ user-id = 2915
 user-login = "Amanieu"
 user-name = "Amanieu d'Antras"
 
+[[publisher.cexpr]]
+version = "0.6.0"
+when = "2021-10-11"
+user-id = 3788
+user-login = "emilio"
+user-name = "Emilio Cobos Álvarez"
+
 [[publisher.clap]]
-version = "4.5.48"
-when = "2025-09-19"
+version = "4.6.8"
+when = "2026-11-16"
 user-id = 6743
 user-login = "epage"
 user-name = "Ed Page"
 
 [[publisher.clap_builder]]
-version = "4.5.48"
-when = "2025-09-19"
+version = "4.6.7"
+when = "2026-09-14"
 user-id = 6743
 user-login = "epage"
 user-name = "Ed Page"
 
 [[publisher.clap_complete]]
-version = "4.5.58"
-when = "2025-09-16"
+version = "4.6.12"
+when = "2026-11-16"
 user-id = 6743
 user-login = "epage"
 user-name = "Ed Page"
 
 [[publisher.clap_derive]]
-version = "4.5.47"
-when = "2025-09-02"
+version = "4.6.8"
+when = "2026-11-16"
 user-id = 6743
 user-login = "epage"
 user-name = "Ed Page"
 
 [[publisher.clap_lex]]
-version = "0.7.5"
-when = "2025-06-09"
+version = "1.1.2"
+when = "2026-11-16"
 user-id = 6743
 user-login = "epage"
 user-name = "Ed Page"
@@ -1748,103 +1769,103 @@ user-login = "jrmuizel"
 user-name = "Jeff Muizelaar"
 
 [[publisher.cranelift]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-assembler-x64]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-assembler-x64-meta]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-bforest]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-bitset]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-codegen]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-codegen-meta]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-codegen-shared]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-control]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-entity]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-frontend]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-interpreter]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-isle]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-jit]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-module]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-native]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-object]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-reader]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-serde]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.cranelift-srcgen]]
-version = "0.138.1"
-when = "2026-12-04"
+version = "0.139.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.derive_arbitrary]]
@@ -1862,22 +1883,15 @@ user-login = "alexcrichton"
 user-name = "Alex Crichton"
 
 [[publisher.env_filter]]
-version = "0.1.2"
-when = "2024-07-25"
+version = "2.0.0"
+when = "2026-06-25"
 user-id = 6743
 user-login = "epage"
 user-name = "Ed Page"
 
 [[publisher.env_logger]]
-version = "0.10.0"
-when = "2022-11-24"
-user-id = 6743
-user-login = "epage"
-user-name = "Ed Page"
-
-[[publisher.env_logger]]
-version = "0.11.5"
-when = "2024-07-25"
+version = "0.11.11"
+when = "2026-06-25"
 user-id = 6743
 user-login = "epage"
 user-name = "Ed Page"
@@ -1923,6 +1937,13 @@ when = "2023-04-28"
 user-id = 4333
 user-login = "joshtriplett"
 user-name = "Josh Triplett"
+
+[[publisher.form_urlencoded]]
+version = "1.2.3"
+when = "2026-11-20"
+user-id = 1139
+user-login = "Manishearth"
+user-name = "Manish Goregaokar"
 
 [[publisher.gimli]]
 version = "0.33.0"
@@ -2013,13 +2034,6 @@ user-id = 539
 user-login = "cuviper"
 user-name = "Josh Stone"
 
-[[publisher.is-terminal]]
-version = "0.4.17"
-when = "2025-10-23"
-user-id = 6825
-user-login = "sunfishcode"
-user-name = "Dan Gohman"
-
 [[publisher.is_terminal_polyfill]]
 version = "1.70.1"
 when = "2024-07-25"
@@ -2034,6 +2048,21 @@ user-id = 3618
 user-login = "dtolnay"
 user-name = "David Tolnay"
 
+[[publisher.jiff]]
+version = "0.2.46"
+when = "2026-11-15"
+trusted-publisher = "github:BurntSushi/jiff"
+
+[[publisher.jiff-core]]
+version = "0.1.8"
+when = "2026-11-15"
+trusted-publisher = "github:BurntSushi/jiff"
+
+[[publisher.jiff-static]]
+version = "0.2.46"
+when = "2026-11-15"
+trusted-publisher = "github:BurntSushi/jiff"
+
 [[publisher.jobserver]]
 version = "0.1.25"
 when = "2022-09-23"
@@ -2042,8 +2071,8 @@ user-login = "alexcrichton"
 user-name = "Alex Crichton"
 
 [[publisher.json-from-wast]]
-version = "0.263.0"
-when = "2026-10-30"
+version = "0.264.0"
+when = "2026-12-02"
 trusted-publisher = "github:bytecodealliance/wasm-tools"
 
 [[publisher.libc]]
@@ -2064,6 +2093,11 @@ when = "2025-12-23"
 user-id = 6825
 user-login = "sunfishcode"
 user-name = "Dan Gohman"
+
+[[publisher.log]]
+version = "0.4.35"
+when = "2026-10-30"
+trusted-publisher = "github:rust-lang/log"
 
 [[publisher.mach2]]
 version = "0.4.3"
@@ -2162,25 +2196,25 @@ user-login = "dtolnay"
 user-name = "David Tolnay"
 
 [[publisher.proc-macro2]]
-version = "1.0.101"
-when = "2025-08-16"
+version = "1.0.107"
+when = "2026-07-19"
 user-id = 3618
 user-login = "dtolnay"
 user-name = "David Tolnay"
 
 [[publisher.pulley-interpreter]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.pulley-macros]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.quote]]
-version = "1.0.41"
-when = "2025-09-29"
+version = "1.0.47"
+when = "2026-07-19"
 user-id = 3618
 user-login = "dtolnay"
 user-name = "David Tolnay"
@@ -2193,8 +2227,8 @@ user-login = "cfallin"
 user-name = "Chris Fallin"
 
 [[publisher.regex]]
-version = "1.9.1"
-when = "2023-07-07"
+version = "1.13.2"
+when = "2026-11-18"
 user-id = 189
 user-login = "BurntSushi"
 user-name = "Andrew Gallant"
@@ -2207,29 +2241,22 @@ user-login = "BurntSushi"
 user-name = "Andrew Gallant"
 
 [[publisher.regex-automata]]
-version = "0.4.11"
-when = "2025-09-25"
+version = "0.4.19"
+when = "2026-11-18"
 user-id = 189
 user-login = "BurntSushi"
 user-name = "Andrew Gallant"
 
 [[publisher.regex-syntax]]
-version = "0.7.4"
-when = "2023-07-11"
-user-id = 189
-user-login = "BurntSushi"
-user-name = "Andrew Gallant"
-
-[[publisher.regex-syntax]]
-version = "0.8.5"
-when = "2024-09-29"
+version = "0.8.12"
+when = "2026-11-18"
 user-id = 189
 user-login = "BurntSushi"
 user-name = "Andrew Gallant"
 
 [[publisher.rustix]]
-version = "1.1.5"
-when = "2026-09-16"
+version = "1.1.6"
+when = "2026-10-27"
 user-id = 6825
 user-login = "sunfishcode"
 user-name = "Dan Gohman"
@@ -2319,8 +2346,8 @@ user-login = "dtolnay"
 user-name = "David Tolnay"
 
 [[publisher.syn]]
-version = "3.0.5"
-when = "2026-09-04"
+version = "3.0.10"
+when = "2026-11-09"
 user-id = 3618
 user-login = "dtolnay"
 user-name = "David Tolnay"
@@ -2472,6 +2499,13 @@ user-id = 1139
 user-login = "Manishearth"
 user-name = "Manish Goregaokar"
 
+[[publisher.url]]
+version = "2.5.9"
+when = "2026-11-20"
+user-id = 1139
+user-login = "Manishearth"
+user-name = "Manish Goregaokar"
+
 [[publisher.utf8_iter]]
 version = "1.0.4"
 when = "2023-12-01"
@@ -2522,8 +2556,8 @@ user-login = "alexcrichton"
 user-name = "Alex Crichton"
 
 [[publisher.wasm-compose]]
-version = "0.263.0"
-when = "2026-10-30"
+version = "0.264.0"
+when = "2026-12-02"
 trusted-publisher = "github:bytecodealliance/wasm-tools"
 
 [[publisher.wasm-encoder]]
@@ -2532,13 +2566,8 @@ when = "2026-01-06"
 trusted-publisher = "github:bytecodealliance/wasm-tools"
 
 [[publisher.wasm-encoder]]
-version = "0.262.0"
-when = "2026-10-13"
-trusted-publisher = "github:bytecodealliance/wasm-tools"
-
-[[publisher.wasm-encoder]]
-version = "0.263.0"
-when = "2026-10-30"
+version = "0.264.0"
+when = "2026-12-02"
 trusted-publisher = "github:bytecodealliance/wasm-tools"
 
 [[publisher.wasm-metadata]]
@@ -2548,18 +2577,13 @@ user-id = 73222
 user-login = "wasmtime-publish"
 
 [[publisher.wasm-metadata]]
-version = "0.262.0"
-when = "2026-10-13"
-trusted-publisher = "github:bytecodealliance/wasm-tools"
-
-[[publisher.wasm-metadata]]
-version = "0.263.0"
-when = "2026-10-30"
+version = "0.264.0"
+when = "2026-12-02"
 trusted-publisher = "github:bytecodealliance/wasm-tools"
 
 [[publisher.wasm-wave]]
-version = "0.263.0"
-when = "2026-10-30"
+version = "0.264.0"
+when = "2026-12-02"
 trusted-publisher = "github:bytecodealliance/wasm-tools"
 
 [[publisher.wasmparser]]
@@ -2568,193 +2592,188 @@ when = "2026-01-06"
 trusted-publisher = "github:bytecodealliance/wasm-tools"
 
 [[publisher.wasmparser]]
-version = "0.262.0"
-when = "2026-10-13"
-trusted-publisher = "github:bytecodealliance/wasm-tools"
-
-[[publisher.wasmparser]]
-version = "0.263.0"
-when = "2026-10-30"
+version = "0.264.0"
+when = "2026-12-02"
 trusted-publisher = "github:bytecodealliance/wasm-tools"
 
 [[publisher.wasmprinter]]
-version = "0.263.0"
-when = "2026-10-30"
+version = "0.264.0"
+when = "2026-12-02"
 trusted-publisher = "github:bytecodealliance/wasm-tools"
 
 [[publisher.wasmtime]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-cli]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-cli-flags]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-environ]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-internal-c-api-macros]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-internal-cache]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-internal-component-macro]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-internal-component-util]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-internal-core]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-internal-cranelift]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-internal-debugger]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-internal-explorer]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-internal-fiber]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-internal-gdbstub-component-artifact]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-internal-jit-debug]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-internal-jit-icache-coherence]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-internal-unwinder]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-internal-versioned-export-macros]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-internal-winch]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-internal-wit-bindgen]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-internal-wmemcheck]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-wasi]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-wasi-config]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-wasi-http]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-wasi-io]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-wasi-keyvalue]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-wasi-nn]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-wasi-tls]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-wast]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wasmtime-wizer]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wast]]
-version = "263.0.0"
-when = "2026-10-30"
+version = "264.0.0"
+when = "2026-12-02"
 trusted-publisher = "github:bytecodealliance/wasm-tools"
 
 [[publisher.wat]]
-version = "1.263.0"
-when = "2026-10-30"
+version = "1.264.0"
+when = "2026-12-02"
 trusted-publisher = "github:bytecodealliance/wasm-tools"
 
 [[publisher.wiggle]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wiggle-generate]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wiggle-macro]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.wiggle-test]]
@@ -2772,8 +2791,8 @@ user-login = "BurntSushi"
 user-name = "Andrew Gallant"
 
 [[publisher.winch-codegen]]
-version = "51.0.1"
-when = "2026-12-04"
+version = "52.0.0"
+when = "2026-12-21"
 trusted-publisher = "github:bytecodealliance/wasmtime"
 
 [[publisher.windows]]
@@ -2907,8 +2926,8 @@ when = "2026-01-12"
 trusted-publisher = "github:bytecodealliance/wit-bindgen"
 
 [[publisher.wit-bindgen]]
-version = "0.63.0"
-when = "2026-10-14"
+version = "0.64.0"
+when = "2026-12-02"
 trusted-publisher = "github:bytecodealliance/wit-bindgen"
 
 [[publisher.wit-bindgen-core]]
@@ -2917,8 +2936,8 @@ when = "2026-01-12"
 trusted-publisher = "github:bytecodealliance/wit-bindgen"
 
 [[publisher.wit-bindgen-core]]
-version = "0.63.0"
-when = "2026-10-14"
+version = "0.64.0"
+when = "2026-12-02"
 trusted-publisher = "github:bytecodealliance/wit-bindgen"
 
 [[publisher.wit-bindgen-rt]]
@@ -2933,8 +2952,8 @@ when = "2026-01-12"
 trusted-publisher = "github:bytecodealliance/wit-bindgen"
 
 [[publisher.wit-bindgen-rust]]
-version = "0.63.0"
-when = "2026-10-14"
+version = "0.64.0"
+when = "2026-12-02"
 trusted-publisher = "github:bytecodealliance/wit-bindgen"
 
 [[publisher.wit-bindgen-rust-macro]]
@@ -2943,8 +2962,8 @@ when = "2026-01-12"
 trusted-publisher = "github:bytecodealliance/wit-bindgen"
 
 [[publisher.wit-bindgen-rust-macro]]
-version = "0.63.0"
-when = "2026-10-14"
+version = "0.64.0"
+when = "2026-12-02"
 trusted-publisher = "github:bytecodealliance/wit-bindgen"
 
 [[publisher.wit-component]]
@@ -2953,13 +2972,8 @@ when = "2026-01-06"
 trusted-publisher = "github:bytecodealliance/wasm-tools"
 
 [[publisher.wit-component]]
-version = "0.262.0"
-when = "2026-10-13"
-trusted-publisher = "github:bytecodealliance/wasm-tools"
-
-[[publisher.wit-component]]
-version = "0.263.0"
-when = "2026-10-30"
+version = "0.264.0"
+when = "2026-12-02"
 trusted-publisher = "github:bytecodealliance/wasm-tools"
 
 [[publisher.wit-parser]]
@@ -2968,13 +2982,8 @@ when = "2026-01-06"
 trusted-publisher = "github:bytecodealliance/wasm-tools"
 
 [[publisher.wit-parser]]
-version = "0.262.0"
-when = "2026-10-13"
-trusted-publisher = "github:bytecodealliance/wasm-tools"
-
-[[publisher.wit-parser]]
-version = "0.263.0"
-when = "2026-10-30"
+version = "0.264.0"
+when = "2026-12-02"
 trusted-publisher = "github:bytecodealliance/wasm-tools"
 
 [[publisher.witx]]
@@ -3002,6 +3011,12 @@ who = "Johan Andersson <opensource@embark-studios.com>"
 criteria = "safe-to-deploy"
 delta = "0.15.4 -> 0.17.0"
 notes = "No notable changes"
+
+[[audits.embark-studios.audits.cty]]
+who = "Johan Andersson <opensource@embark-studios.com>"
+criteria = "safe-to-deploy"
+version = "0.2.2"
+notes = "Inspected it and is a tiny crate with just type definitions"
 
 [[audits.embark-studios.audits.idna]]
 who = "Johan Andersson <opensource@embark-studios.com>"
@@ -3033,6 +3048,30 @@ criteria = "safe-to-run"
 version = "0.19.0"
 aggregated-from = "https://chromium.googlesource.com/chromiumos/third_party/rust_crates/+/refs/heads/main/cargo-vet/audits.toml?format=TEXT"
 
+[[audits.google.audits.bindgen]]
+who = "ChromeOS"
+criteria = "safe-to-run"
+version = "0.63.0"
+aggregated-from = "https://chromium.googlesource.com/chromiumos/third_party/rust_crates/+/refs/heads/main/cargo-vet/audits.toml?format=TEXT"
+
+[[audits.google.audits.bindgen]]
+who = "Abhishek Pandit-Subedi <abhishekpandit@google.com>"
+criteria = "safe-to-run"
+delta = "0.63.0 -> 0.64.0"
+aggregated-from = "https://chromium.googlesource.com/chromiumos/third_party/rust_crates/+/refs/heads/main/cargo-vet/audits.toml?format=TEXT"
+
+[[audits.google.audits.bindgen]]
+who = "Dennis Kempin <denniskempin@google.com>"
+criteria = "safe-to-run"
+delta = "0.64.0 -> 0.68.1"
+aggregated-from = "https://chromium.googlesource.com/chromiumos/third_party/rust_crates/+/refs/heads/main/cargo-vet/audits.toml?format=TEXT"
+
+[[audits.google.audits.bindgen]]
+who = "Bob Haarman <inglorion@google.com>"
+criteria = "safe-to-run"
+delta = "0.68.1 -> 0.69.4"
+aggregated-from = "https://chromium.googlesource.com/chromiumos/third_party/rust_crates/+/refs/heads/main/cargo-vet/audits.toml?format=TEXT"
+
 [[audits.google.audits.bitflags]]
 who = "Lukasz Anforowicz <lukasza@chromium.org>"
 criteria = "safe-to-deploy"
@@ -3053,6 +3092,13 @@ aggregated-from = "https://chromium.googlesource.com/chromium/src/+/main/third_p
 who = "George Burgess IV <gbiv@google.com>"
 criteria = "safe-to-run"
 version = "0.3.0"
+aggregated-from = "https://chromium.googlesource.com/chromiumos/third_party/rust_crates/+/refs/heads/main/cargo-vet/audits.toml?format=TEXT"
+
+[[audits.google.audits.clang-sys]]
+who = "George Burgess IV <gbiv@google.com>"
+criteria = "safe-to-run"
+version = "1.6.0"
+notes = "No attempt was made to audit the DSO(s) this links to; only the Rust code was looked at."
 aggregated-from = "https://chromium.googlesource.com/chromiumos/third_party/rust_crates/+/refs/heads/main/cargo-vet/audits.toml?format=TEXT"
 
 [[audits.google.audits.fastrand]]
@@ -3079,6 +3125,12 @@ delta = "0.1.4 -> 0.1.5"
 notes = "No new `unsafe`."
 aggregated-from = "https://chromium.googlesource.com/chromium/src/+/main/third_party/rust/chromium_crates_io/supply-chain/audits.toml?format=TEXT"
 
+[[audits.google.audits.glob]]
+who = "George Burgess IV <gbiv@google.com>"
+criteria = "safe-to-deploy"
+version = "0.3.1"
+aggregated-from = "https://chromium.googlesource.com/chromiumos/third_party/rust_crates/+/refs/heads/main/cargo-vet/audits.toml?format=TEXT"
+
 [[audits.google.audits.itertools]]
 who = "ChromeOS"
 criteria = "safe-to-run"
@@ -3097,6 +3149,15 @@ who = "George Burgess IV <gbiv@google.com>"
 criteria = "safe-to-run"
 delta = "0.6.0 -> 0.6.1"
 aggregated-from = "https://chromium.googlesource.com/chromiumos/third_party/rust_crates/+/refs/heads/main/cargo-vet/audits.toml?format=TEXT"
+
+[[audits.google.audits.nom]]
+who = "danakj@chromium.org"
+criteria = "safe-to-deploy"
+version = "7.1.3"
+notes = """
+Reviewed in https://chromium-review.googlesource.com/c/chromium/src/+/5046153
+"""
+aggregated-from = "https://chromium.googlesource.com/chromium/src/+/main/third_party/rust/chromium_crates_io/supply-chain/audits.toml?format=TEXT"
 
 [[audits.google.audits.openssl-macros]]
 who = "George Burgess IV <gbiv@google.com>"
@@ -3181,6 +3242,28 @@ aggregated-from = "https://chromium.googlesource.com/chromium/src/+/main/third_p
 who = "danakj@chromium.org"
 criteria = "safe-to-deploy"
 version = "0.10.0"
+notes = """
+Reviewed in https://crrev.com/c/5171063
+
+Previously reviewed during security review and the audit is grandparented in.
+"""
+aggregated-from = "https://chromium.googlesource.com/chromium/src/+/main/third_party/rust/chromium_crates_io/supply-chain/audits.toml?format=TEXT"
+
+[[audits.google.audits.strum]]
+who = "danakj@chromium.org"
+criteria = "safe-to-deploy"
+version = "0.25.0"
+notes = """
+Reviewed in https://crrev.com/c/5171063
+
+Previously reviewed during security review and the audit is grandparented in.
+"""
+aggregated-from = "https://chromium.googlesource.com/chromium/src/+/main/third_party/rust/chromium_crates_io/supply-chain/audits.toml?format=TEXT"
+
+[[audits.google.audits.strum_macros]]
+who = "danakj@chromium.org"
+criteria = "safe-to-deploy"
+version = "0.25.3"
 notes = """
 Reviewed in https://crrev.com/c/5171063
 
@@ -3438,6 +3521,15 @@ who = "David Cook <dcook@divviup.org>"
 criteria = "safe-to-deploy"
 version = "0.10.2"
 
+[[audits.mozilla.wildcard-audits.cexpr]]
+who = "Emilio Cobos Álvarez <emilio@crisal.io>"
+criteria = "safe-to-deploy"
+user-id = 3788 # Emilio Cobos Álvarez (emilio)
+start = "2021-06-21"
+end = "2024-04-21"
+notes = "No unsafe code, rather straight-forward parser."
+aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
+
 [[audits.mozilla.wildcard-audits.core-foundation]]
 who = "Bobby Holley <bobbyholley@gmail.com>"
 criteria = "safe-to-deploy"
@@ -3496,6 +3588,13 @@ who = "Josh Stone <jistone@redhat.com>"
 criteria = "safe-to-deploy"
 version = "1.1.0"
 notes = "All code written or reviewed by Josh Stone."
+aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
+
+[[audits.mozilla.audits.bindgen]]
+who = "Emilio Cobos Álvarez <emilio@crisal.io>"
+criteria = "safe-to-deploy"
+delta = "0.69.4 -> 0.72.0"
+notes = "I'm the primary maintainer of this crate."
 aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
 
 [[audits.mozilla.audits.bit-set]]
@@ -3617,6 +3716,17 @@ aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/mai
 who = "Erich Gubler <erichdongubler@gmail.com>"
 criteria = "safe-to-deploy"
 delta = "1.2.16 -> 1.2.30"
+aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
+
+[[audits.mozilla.audits.clang-sys]]
+who = "Erich Gubler <erichdongubler@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "1.6.0 -> 1.7.0"
+notes = """
+Adds several new symbols for Clang versions 11.0, 12.0, 16.0, and 17.0, conditionally enabled based
+on Cargo feature flags. Some other minor internal refactors were implemented that shouldn't change
+functionality otherwise.
+"""
 aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
 
 [[audits.mozilla.audits.core-foundation]]
@@ -3782,35 +3892,36 @@ criteria = "safe-to-deploy"
 delta = "0.1.5 -> 0.2.0"
 aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
 
-[[audits.mozilla.audits.form_urlencoded]]
-who = "Valentin Gosu <valentin.gosu@gmail.com>"
-criteria = "safe-to-deploy"
-version = "1.2.0"
-aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
-
-[[audits.mozilla.audits.form_urlencoded]]
-who = "Valentin Gosu <valentin.gosu@gmail.com>"
-criteria = "safe-to-deploy"
-delta = "1.2.0 -> 1.2.1"
-aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
-
-[[audits.mozilla.audits.form_urlencoded]]
-who = "edgul <ed.guloien@gmail.com>"
-criteria = "safe-to-deploy"
-delta = "1.2.1 -> 1.2.2"
-aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
-
 [[audits.mozilla.audits.futures-core]]
 who = "Mike Hommey <mh+mozilla@glandium.org>"
 criteria = "safe-to-deploy"
 delta = "0.3.27 -> 0.3.28"
 aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
 
+[[audits.mozilla.audits.futures-core]]
+who = "Alex Franchuk <afranchuk@mozilla.com>"
+criteria = "safe-to-deploy"
+delta = "0.3.31 -> 0.3.34"
+aggregated-from = "https://raw.githubusercontent.com/mozilla/cargo-vet/main/supply-chain/audits.toml"
+
 [[audits.mozilla.audits.futures-sink]]
 who = "Mike Hommey <mh+mozilla@glandium.org>"
 criteria = "safe-to-deploy"
 delta = "0.3.27 -> 0.3.28"
 aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
+
+[[audits.mozilla.audits.futures-task]]
+who = "Alex Franchuk <afranchuk@mozilla.com>"
+criteria = "safe-to-deploy"
+delta = "0.3.31 -> 0.3.34"
+aggregated-from = "https://raw.githubusercontent.com/mozilla/cargo-vet/main/supply-chain/audits.toml"
+
+[[audits.mozilla.audits.futures-util]]
+who = "Alex Franchuk <afranchuk@mozilla.com>"
+criteria = "safe-to-deploy"
+delta = "0.3.31 -> 0.3.34"
+notes = "Minor changes, with a bit of unsafe, but sound, code added."
+aggregated-from = "https://raw.githubusercontent.com/mozilla/cargo-vet/main/supply-chain/audits.toml"
 
 [[audits.mozilla.audits.getrandom]]
 who = "Mike Hommey <mh+mozilla@glandium.org>"
@@ -4111,26 +4222,6 @@ criteria = "safe-to-deploy"
 delta = "0.7.2 -> 0.7.3"
 aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
 
-[[audits.mozilla.audits.log]]
-who = "Mike Hommey <mh+mozilla@glandium.org>"
-criteria = "safe-to-deploy"
-version = "0.4.17"
-aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
-
-[[audits.mozilla.audits.log]]
-who = "Jan-Erik Rediger <jrediger@mozilla.com>"
-criteria = "safe-to-deploy"
-delta = "0.4.17 -> 0.4.18"
-notes = "One dependency removed, others updated (which we don't rely on), some APIs (which we don't use) changed."
-aggregated-from = "https://raw.githubusercontent.com/mozilla/glean/main/supply-chain/audits.toml"
-
-[[audits.mozilla.audits.log]]
-who = "Kagami Sascha Rosylight <krosylight@mozilla.com>"
-criteria = "safe-to-deploy"
-delta = "0.4.18 -> 0.4.20"
-notes = "Only cfg attribute and internal macro changes and module refactorings"
-aggregated-from = "https://raw.githubusercontent.com/mozilla/glean/main/supply-chain/audits.toml"
-
 [[audits.mozilla.audits.num-conv]]
 who = "Alex Franchuk <afranchuk@mozilla.com>"
 criteria = "safe-to-deploy"
@@ -4329,6 +4420,30 @@ criteria = "safe-to-deploy"
 delta = "0.10.0 -> 0.11.1"
 aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
 
+[[audits.mozilla.audits.strum]]
+who = "Teodor Tanasoaia <ttanasoaia@mozilla.com>"
+criteria = "safe-to-deploy"
+delta = "0.25.0 -> 0.26.3"
+aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
+
+[[audits.mozilla.audits.strum]]
+who = "Erich Gubler <erichdongubler@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.26.3 -> 0.27.1"
+aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
+
+[[audits.mozilla.audits.strum_macros]]
+who = "Teodor Tanasoaia <ttanasoaia@mozilla.com>"
+criteria = "safe-to-deploy"
+delta = "0.25.3 -> 0.26.4"
+aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
+
+[[audits.mozilla.audits.strum_macros]]
+who = "Erich Gubler <erichdongubler@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.26.4 -> 0.27.1"
+aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
+
 [[audits.mozilla.audits.subtle]]
 who = "Simon Friedberger <simon@mozilla.com>"
 criteria = "safe-to-deploy"
@@ -4516,42 +4631,6 @@ aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/mai
 who = "Mark Hammond <mhammond@skippinet.com.au>"
 criteria = "safe-to-deploy"
 delta = "0.3.19 -> 0.3.20"
-aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
-
-[[audits.mozilla.audits.url]]
-who = "Valentin Gosu <valentin.gosu@gmail.com>"
-criteria = "safe-to-deploy"
-version = "2.4.0"
-aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
-
-[[audits.mozilla.audits.url]]
-who = "Valentin Gosu <valentin.gosu@gmail.com>"
-criteria = "safe-to-deploy"
-delta = "2.4.0 -> 2.4.1"
-aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
-
-[[audits.mozilla.audits.url]]
-who = "Valentin Gosu <valentin.gosu@gmail.com>"
-criteria = "safe-to-deploy"
-delta = "2.4.1 -> 2.5.0"
-aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
-
-[[audits.mozilla.audits.url]]
-who = "Henri Sivonen <hsivonen@hsivonen.fi>"
-criteria = "safe-to-deploy"
-delta = "2.5.0 -> 2.5.1"
-aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
-
-[[audits.mozilla.audits.url]]
-who = "Valentin Gosu <valentin.gosu@gmail.com>"
-criteria = "safe-to-deploy"
-delta = "2.5.1 -> 2.5.4"
-aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
-
-[[audits.mozilla.audits.url]]
-who = "edgul <ed.guloien@gmail.com>"
-criteria = "safe-to-deploy"
-delta = "2.5.4 -> 2.5.7"
 aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
 
 [[audits.mozilla.audits.utf16_iter]]

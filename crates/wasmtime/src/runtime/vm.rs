@@ -5,6 +5,11 @@
 // selectively enabled here.
 #![warn(clippy::cast_sign_loss)]
 
+// Whether `wasmtime-versioned-export-macros` is used depends on `build.rs`
+// computed cfgs which `Cargo.toml` can't take into account, so fake a use of it
+// here to force this to be considered used.
+use wasmtime_versioned_export_macros as _;
+
 // Polyfill `std::simd::i8x16` etc. until they're stable.
 #[cfg(all(target_arch = "x86_64", target_feature = "sse"))]
 #[expect(non_camel_case_types, reason = "matching wasm conventions")]
@@ -109,7 +114,9 @@ pub use crate::runtime::vm::instance::{
     PoolConcurrencyLimitError, PoolingAllocatorMetrics, PoolingInstanceAllocator,
 };
 pub use crate::runtime::vm::interpreter::*;
-pub use crate::runtime::vm::memory::{Memory, SharedMemory};
+#[cfg(feature = "debug")]
+pub use crate::runtime::vm::memory::WATCH_DEBUG;
+pub use crate::runtime::vm::memory::{Memory, ShadowMemory, SharedMemory};
 pub use crate::runtime::vm::mmap_vec::MmapVec;
 pub use crate::runtime::vm::provenance::*;
 pub use crate::runtime::vm::stack_switching::*;
@@ -122,28 +129,7 @@ pub use crate::runtime::vm::table::{Table, TableElementType};
 #[cfg(feature = "gc")]
 pub use crate::runtime::vm::throw::*;
 pub use crate::runtime::vm::traphandlers::*;
-#[cfg(feature = "component-model")]
-pub use crate::runtime::vm::vmcontext::VMArrayCallFunction;
-#[cfg(feature = "gc-copying")]
-pub(crate) use crate::runtime::vm::vmcontext::VMCopyingHeader;
-#[cfg(feature = "gc-copying")]
-pub use crate::runtime::vm::vmcontext::VMCopyingHeapData;
-#[cfg(feature = "gc-drc")]
-pub(crate) use crate::runtime::vm::vmcontext::VMDrcHeader;
-#[cfg(feature = "gc-drc")]
-pub use crate::runtime::vm::vmcontext::VMDrcHeapData;
-#[cfg(feature = "component-model-async")]
-pub use crate::runtime::vm::vmcontext::VMLazyThread;
-#[cfg(feature = "gc-null")]
-pub use crate::runtime::vm::vmcontext::VMNullHeapData;
-#[cfg(feature = "component-model")]
-pub use crate::runtime::vm::vmcontext::VMResourceIndex;
-pub use crate::runtime::vm::vmcontext::{
-    VMArrayCallHostFuncContext, VMCommonStackInformation, VMContRef, VMContext, VMFuncRef,
-    VMFunctionImport, VMGlobalDefinition, VMGlobalImport, VMGlobalKind, VMHostArray,
-    VMMemoryDefinition, VMMemoryImport, VMOpaqueContext, VMPayloads, VMStackLimits, VMStoreContext,
-    VMTableImport, VMTagImport, VMWasmCallFunction, ValRaw,
-};
+pub use crate::runtime::vm::vmcontext::*;
 #[cfg(has_custom_sync)]
 pub(crate) use sys::capi;
 
@@ -206,7 +192,9 @@ pub trait ModuleMemoryImageSource: Send + Sync + 'static {
 ///
 /// This trait should be implemented by nothing other than `StoreInner<T>` in
 /// this crate. It's not sound to implement it for anything else due to
-/// `unchecked_context_mut` below.
+/// `unchecked_context_mut` and the `Deref`/`DerefMut` impls below, which
+/// cast the data pointer of a `dyn VMStore` to a `StoreInner<T>` or to its
+/// first field, a `StoreOpaque`.
 ///
 /// It's also worth nothing that there are various locations where a `*mut dyn
 /// VMStore` is asserted to be both `Send` and `Sync` which disregards the `T`
@@ -215,12 +203,6 @@ pub trait ModuleMemoryImageSource: Send + Sync + 'static {
 /// values (e.g. futures) and that internally in the runtime we aren't doing
 /// anything "weird" with threads for example.
 pub unsafe trait VMStore: 'static {
-    /// Get a shared borrow of this store's `StoreOpaque`.
-    fn store_opaque(&self) -> &StoreOpaque;
-
-    /// Get an exclusive borrow of this store's `StoreOpaque`.
-    fn store_opaque_mut(&mut self) -> &mut StoreOpaque;
-
     /// Returns a split borrow to the limiter plus `StoreOpaque` at the same
     /// time.
     fn resource_limiter_and_store_opaque(
@@ -246,19 +228,41 @@ pub unsafe trait VMStore: 'static {
     /// Invoke a debug handler, if present, at a debug event.
     #[cfg(feature = "debug")]
     fn block_on_debug_handler(&mut self, event: crate::DebugEvent) -> crate::Result<()>;
+
+    /// Returns whether a debug handler is registered on this store.
+    ///
+    /// Callers should check this before constructing a `DebugEvent` whose
+    /// construction is nontrivial (e.g. allocates), so that the common case
+    /// of no debug handler pays no cost and introduces no new failure modes
+    /// (such as OOM).
+    #[cfg(feature = "debug")]
+    fn has_debug_handler(&self) -> bool;
 }
 
 impl Deref for dyn VMStore + '_ {
     type Target = StoreOpaque;
 
+    #[inline]
     fn deref(&self) -> &Self::Target {
-        self.store_opaque()
+        // This is a pointer cast rather than a trait method so that
+        // it doesn't require a virtual call, which matters on hot
+        // paths such as libcalls.
+
+        // SAFETY: `VMStore` is only implemented by `StoreInner<T>` (see the
+        // trait's safety documentation), so the data pointer of this trait
+        // object points to a `StoreInner<T>`. That type is `#[repr(C)]` with a
+        // `StoreOpaque` as its first field, so the `StoreOpaque` lives at the
+        // same address. The pointer is derived from `self`, so it retains
+        // provenance over the whole `StoreInner<T>`.
+        unsafe { &*(self as *const dyn VMStore as *const StoreOpaque) }
     }
 }
 
 impl DerefMut for dyn VMStore + '_ {
+    #[inline]
     fn deref_mut(&mut self) -> &mut Self::Target {
-        self.store_opaque_mut()
+        // SAFETY: see `deref` above.
+        unsafe { &mut *(self as *mut dyn VMStore as *mut StoreOpaque) }
     }
 }
 

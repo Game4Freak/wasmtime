@@ -13,13 +13,13 @@
 )
 ;; function u0:0(i64 vmctx, i64, i32, i32) tail {
 ;;     region0 = 123 ""
-;;     region1 = 160 ""
+;;     region1 = 25 ""
 ;;     region2 = 215 ""
 ;;     region3 = 105 ""
 ;;     region4 = 171 ""
 ;;     gv0 = vmctx
 ;;     gv1 = load.i64 notrap aligned readonly can_move region0 gv0+8
-;;     gv2 = load.i64 notrap aligned region1 gv1+24
+;;     gv2 = load.i64 notrap aligned region1 gv1+16
 ;;     stack_limit = gv2
 ;;
 ;;                                 block0(v0: i64, v1: i64, v2: i32, v3: i32):
@@ -37,10 +37,10 @@
 ;; @0024                               v12 = load.i64 notrap aligned readonly can_move region2 v0+56
 ;; @0024                               v30 = iadd v12, v20
 ;; @0024                               v32 = select_spectre_guard v25, v40, v30  ; v40 = 0
-;; @0024                               v38 = load.i8x16 notrap aligned little region4 v32
+;; @0024                               v38 = load.i8x16 notrap little region4 v32
 ;; @0024                               v16 = iadd v12, v6
 ;; @0024                               v18 = select_spectre_guard v11, v40, v16  ; v40 = 0
-;; @0024                               store notrap aligned little region4 v38, v18
+;; @0024                               store notrap little region4 v38, v18
 ;; @0028                               jump block1
 ;;
 ;;                                 block1:

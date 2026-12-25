@@ -2,8 +2,9 @@
 
 #[cfg(feature = "component-model-async")]
 use crate::component::ComponentType;
+use crate::component::linker::UnknownImportResource;
 use crate::component::matching::InstanceType;
-use crate::component::{ResourceAny, Val};
+use crate::component::{Resource, ResourceAny, Val};
 use crate::{AsContextMut, Engine, ExternType, FuncType, StoreContextMut, prelude::*};
 use alloc::sync::Arc;
 use core::fmt;
@@ -203,11 +204,24 @@ impl TypeChecker<'_> {
         match (&self.a_types[o1], &self.b_types[o2]) {
             // Concrete resource types are the same if they map back to the
             // exact same `ResourceType` at runtime, so look them up in resource
-            // type tables and compare the types themselves.
+            // type tables and compare the types themselves. Resources missing
+            // from a table, e.g. in an uninstantiated component's type, are
+            // uninstantiated resource types, as in
+            // `InstanceType::resource_type`.
             (
                 TypeResourceTable::Concrete { ty: a, .. },
                 TypeResourceTable::Concrete { ty: b, .. },
-            ) => self.a_resource.unwrap()[*a] == self.b_resource.unwrap()[*b],
+            ) => {
+                let a = self
+                    .a_resource
+                    .and_then(|t| t.get(*a).copied())
+                    .unwrap_or_else(|| ResourceType::uninstantiated(self.a_types, *a));
+                let b = self
+                    .b_resource
+                    .and_then(|t| t.get(*b).copied())
+                    .unwrap_or_else(|| ResourceType::uninstantiated(self.b_types, *b));
+                a == b
+            }
             (TypeResourceTable::Concrete { .. }, _) => false,
 
             // Abstract resource types are only the same if they have the same
@@ -633,7 +647,7 @@ where
             if T::IS_RUST_UNIT_TYPE {
                 Ok(())
             } else {
-                crate::bail!("future payload types differ")
+                crate::bail!("future or stream payload types differ")
             }
         }
     }
@@ -971,16 +985,16 @@ impl Type {
     /// numerics, the empty `string`/`list`, `none` for `option`, `ok` for
     /// `result`, no flags set, and the first case of a `variant` or `enum`.
     ///
-    /// An `own` or `borrow` of a host-defined resource defaults to a fresh
-    /// handle in `store`, with an arbitrary representation and no destructor.
-    /// Nothing can be done with such a handle beyond passing it back to the
-    /// component that the resource was defined for.
+    /// An `own` or `borrow` of a resource which is itself an unknown import
+    /// that a [`Linker`](crate::component::Linker) stubbed out defaults to a
+    /// fresh handle in `store`, with an arbitrary representation and no
+    /// destructor. Nothing can be done with such a handle beyond passing it
+    /// back to the component that the resource was defined for.
     ///
     /// # Errors
     ///
-    /// Returns an error for an `own` or `borrow` of a guest-defined resource,
-    /// whose representation belongs to the guest and so cannot be conjured by
-    /// the host.
+    /// Returns an error for an `own` or `borrow` of any other resource, whose
+    /// representation belongs to whatever defines it.
     ///
     /// Returns an error for `future`, `stream`, and `error-context`, as there
     /// is currently no way to synthesize these without statically knowing
@@ -1070,11 +1084,14 @@ impl Type {
                 Val::FixedLengthList(vals.into())
             }
 
-            // The `rep` is arbitrary and never dereferenced: there is no
-            // destructor, and the handle is opaque to everything but the
-            // component that defines the resource.
+            // Only stubbed-out unknown resources have a default, as their
+            // `rep` is never looked at.
             Type::Own(ty) | Type::Borrow(ty) => {
-                Val::Resource(ResourceAny::new_own_dynamic(*ty, 0, &mut store)?)
+                if !ty.is_host::<UnknownImportResource>() {
+                    bail!("cannot synthesize a resource which is not itself an unknown import");
+                }
+                let resource = Resource::<UnknownImportResource>::new_own(0);
+                Val::Resource(ResourceAny::try_from_resource(resource, &mut store)?)
             }
 
             Type::Future(_) | Type::Stream(_) | Type::ErrorContext => {
@@ -1173,6 +1190,12 @@ impl Module {
     }
 
     /// Iterates over imports of the module
+    ///
+    /// # Panics
+    ///
+    /// The `engine` provided must be the [`Engine`] that this type's component
+    /// was compiled with. This method may panic, or return types that don't
+    /// describe this component, if it's a different [`Engine`].
     pub fn imports<'a>(
         &'a self,
         engine: &'a Engine,
@@ -1189,6 +1212,12 @@ impl Module {
     }
 
     /// Iterates over exports of the module
+    ///
+    /// # Panics
+    ///
+    /// The `engine` provided must be the [`Engine`] that this type's component
+    /// was compiled with. This method may panic, or return types that don't
+    /// describe this component, if it's a different [`Engine`].
     pub fn exports<'a>(
         &'a self,
         engine: &'a Engine,
@@ -1212,6 +1241,12 @@ impl Component {
     }
 
     /// Returns import associated with `name`, if such exists in the component
+    ///
+    /// # Panics
+    ///
+    /// The `engine` provided must be the [`Engine`] that this type's component
+    /// was compiled with. This method may panic, or return types that don't
+    /// describe this component, if it's a different [`Engine`].
     pub fn get_import<'a>(&'a self, engine: &'a Engine, name: &str) -> Option<ComponentExtern<'a>> {
         self.0.types[self.0.index]
             .imports
@@ -1220,6 +1255,12 @@ impl Component {
     }
 
     /// Iterates over imports of the component
+    ///
+    /// # Panics
+    ///
+    /// The `engine` provided must be the [`Engine`] that this type's component
+    /// was compiled with. This method may panic, or return types that don't
+    /// describe this component, if it's a different [`Engine`].
     pub fn imports<'a>(
         &'a self,
         engine: &'a Engine,
@@ -1233,6 +1274,12 @@ impl Component {
     }
 
     /// Returns export associated with `name`, if such exists in the component
+    ///
+    /// # Panics
+    ///
+    /// The `engine` provided must be the [`Engine`] that this type's component
+    /// was compiled with. This method may panic, or return types that don't
+    /// describe this component, if it's a different [`Engine`].
     pub fn get_export<'a>(&'a self, engine: &'a Engine, name: &str) -> Option<ComponentExtern<'a>> {
         self.0.types[self.0.index]
             .exports
@@ -1241,6 +1288,12 @@ impl Component {
     }
 
     /// Iterates over exports of the component
+    ///
+    /// # Panics
+    ///
+    /// The `engine` provided must be the [`Engine`] that this type's component
+    /// was compiled with. This method may panic, or return types that don't
+    /// describe this component, if it's a different [`Engine`].
     pub fn exports<'a>(
         &'a self,
         engine: &'a Engine,
@@ -1272,6 +1325,12 @@ impl ComponentInstance {
     }
 
     /// Returns export associated with `name`, if such exists in the component instance
+    ///
+    /// # Panics
+    ///
+    /// The `engine` provided must be the [`Engine`] that this type's component
+    /// was compiled with. This method may panic, or return types that don't
+    /// describe this component, if it's a different [`Engine`].
     pub fn get_export<'a>(&'a self, engine: &'a Engine, name: &str) -> Option<ComponentExtern<'a>> {
         self.0.types[self.0.index]
             .exports
@@ -1280,6 +1339,12 @@ impl ComponentInstance {
     }
 
     /// Iterates over exports of the component instance
+    ///
+    /// # Panics
+    ///
+    /// The `engine` provided must be the [`Engine`] that this type's component
+    /// was compiled with. This method may panic, or return types that don't
+    /// describe this component, if it's a different [`Engine`].
     pub fn exports<'a>(
         &'a self,
         engine: &'a Engine,
